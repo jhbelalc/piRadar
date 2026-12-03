@@ -32,6 +32,9 @@ public sealed record ReceiptParseResult
     /// <summary>El dígito de verificación venía impreso y cuadra. <c>false</c> si se calculó o no cuadra.</summary>
     public bool TaxIdVerified { get; init; }
 
+    /// <summary>Motivo o concepto del pago de un comprobante ("Motivo", "Descripción del pago"); <c>null</c> si no viene.</summary>
+    public string? Description { get; init; }
+
     /// <summary>Filas reconstruidas en orden de lectura; se guardan como <c>Receipt.OcrText</c>.</summary>
     public IReadOnlyList<string> Rows { get; init; } = [];
 }

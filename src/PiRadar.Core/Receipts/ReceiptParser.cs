@@ -34,7 +34,10 @@ public static partial class ReceiptParser
         var currency = DetectCurrency(lines, hasTaxId: taxId is not null, fallbackCurrency);
         var totals = FindTotals(lines, currency);
         var date = FindDate(lines, today, preferMonthFirst: currency == Currency.USD);
-        var merchants = FindMerchants(lines, taxId?.Line);
+        var merchants = FindLabeledMerchants(lines)
+            .Concat(FindMerchants(lines, taxId?.Line))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         return new ReceiptParseResult
         {
@@ -48,6 +51,7 @@ public static partial class ReceiptParser
             MerchantCandidates = merchants,
             TaxId = taxId?.Value,
             TaxIdVerified = taxId?.Verified ?? false,
+            Description = FindDescription(lines),
             Rows = lines.Select(l => l.Text).ToList(),
         };
     }
@@ -161,6 +165,14 @@ public static partial class ReceiptParser
             }
         }
 
+        // Comprobantes: "Valor pagado", "Monto"... mandan sobre las demás etiquetas y confirman el total. "Total" no
+        // confirma: en un recibo de tienda la confirmación es que cuadre con el pago o con subtotal + impuestos.
+        var labeled = FindLabeledAmounts(lines, currency);
+        foreach (var l in labeled.Where(l => !l.IsTotalWord))
+        {
+            scored.Add((l.Value, 50, 0));
+        }
+
         var payments = lines
             .Where(l => l.Has(PaymentKeywords) && !l.Has("AHORRO", "IMPUESTO", "CAMBIO") && !l.HasEnglishChange
                 && !l.HasEnglishExclusion && l.Amounts.Count > 0)
@@ -208,7 +220,8 @@ public static partial class ReceiptParser
             .ToList();
 
         var confirmed = candidates.Count > 0
-            && (payments.Contains(candidates[0].ToDecimal()) || MatchesSubtotalPlusTaxes(lines, candidates[0].ToDecimal()));
+            && (payments.Contains(candidates[0].ToDecimal()) || MatchesSubtotalPlusTaxes(lines, candidates[0].ToDecimal())
+                || labeled.Any(l => !l.IsTotalWord && l.Value == candidates[0].ToDecimal()));
         return new TotalResult(candidates, confirmed);
     }
 
@@ -544,8 +557,14 @@ public static partial class ReceiptParser
         headerEnd = headerEnd < 0 ? Math.Min(lines.Count, MaxHeaderRows) : Math.Min(headerEnd, MaxHeaderRows);
 
         var header = new List<(int Index, string Name, bool Legal)>();
+        var skipRows = NonMerchantRows(lines);
         for (var i = 0; i < headerEnd; i++)
         {
+            if (skipRows.Contains(i))
+            {
+                continue;
+            }
+
             var text = lines[i].Text;
 
             // "ALMACENES EXITO S.A NIT 8909006089" o "... S.A.S. 900480569-1": el nombre va antes del NIT.
