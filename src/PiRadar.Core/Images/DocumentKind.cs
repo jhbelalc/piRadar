@@ -15,13 +15,14 @@ public static class DocumentKindDetector
 
     public static DocumentKind Detect(ReadOnlySpan<byte> bytes)
     {
-        var window = bytes[..Math.Min(bytes.Length, PdfSearchWindow)];
-        if (window.IndexOf("%PDF-"u8) >= 0)
+        // Primero los bytes de imagen: una foto con "%PDF-" en sus metadatos sigue siendo una imagen.
+        if (IsImage(bytes))
         {
-            return DocumentKind.Pdf;
+            return DocumentKind.Image;
         }
 
-        return IsImage(bytes) ? DocumentKind.Image : DocumentKind.Unknown;
+        var window = bytes[..Math.Min(bytes.Length, PdfSearchWindow)];
+        return window.IndexOf("%PDF-"u8) >= 0 ? DocumentKind.Pdf : DocumentKind.Unknown;
     }
 
     private static bool IsImage(ReadOnlySpan<byte> b) =>

@@ -76,7 +76,16 @@ internal sealed class IosPdfDocument : IPdfDocument
 
         var rotation = (((int)page.RotationAngle % 360) + 360) % 360;
         var (pageWidth, pageHeight) = rotation is 90 or 270 ? (ch, cw) : (cw, ch);
-        var (width, height, scale) = PdfRenderPlan.Fit(pageWidth, pageHeight, region, longSide);
+        int width, height;
+        double scale;
+        try
+        {
+            (width, height, scale) = PdfRenderPlan.Fit(pageWidth, pageHeight, region, longSide);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new PdfException(PdfProblem.Unreadable, ex);
+        }
 
         // Del espacio del PDF (y hacia arriba, origen del cropBox) a la página ya girada (también y hacia arriba).
         var (a, b, c, d, tx, ty) = rotation switch

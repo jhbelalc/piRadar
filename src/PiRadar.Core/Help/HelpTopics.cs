@@ -3,7 +3,7 @@ namespace PiRadar.Core.Help;
 /// <summary>Artículos de <see cref="HelpContent"/> que abre el botón "?" de cada pantalla (ayuda contextual, dentro de la app).</summary>
 public static class HelpTopics
 {
-    public static readonly string[] Scan = ["escanear", "mejor-foto", "permiso-camara", "total-incorrecto"];
+    public static readonly string[] Scan = ["escanear", "pdf", "mejor-foto", "permiso-camara", "total-incorrecto"];
     public static readonly string[] Transaction = ["registrar-movimiento", "total-incorrecto", "editar-borrar"];
     public static readonly string[] Transactions = ["filtrar-movimientos", "editar-borrar", "saldo-inicial", "exportar-csv"];
     public static readonly string[] Analytics = ["ver-analisis", "detalle-analisis", "saldo-inicial", "todo-en-moneda-base"];

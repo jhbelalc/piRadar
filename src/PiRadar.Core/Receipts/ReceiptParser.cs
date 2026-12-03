@@ -165,10 +165,12 @@ public static partial class ReceiptParser
             }
         }
 
-        // Comprobantes: "Valor pagado", "Monto"... mandan sobre las demás etiquetas y confirman el total. "Total" no
-        // confirma: en un recibo de tienda la confirmación es que cuadre con el pago o con subtotal + impuestos.
+        // Comprobantes: "Valor pagado", "Valor transferido" y "Valor del pago" mandan sobre las demás etiquetas. "Monto" y
+        // "Valor" no puntúan (en un voucher "MONTO" va antes de la propina), solo confirman si coinciden con el
+        // candidato elegido. "Total" no confirma: en un recibo de tienda la confirmación es que cuadre con el pago
+        // o con subtotal + impuestos.
         var labeled = FindLabeledAmounts(lines, currency);
-        foreach (var l in labeled.Where(l => !l.IsTotalWord))
+        foreach (var l in labeled.Where(l => l.Strong))
         {
             scored.Add((l.Value, 50, 0));
         }
@@ -558,9 +560,15 @@ public static partial class ReceiptParser
 
         var header = new List<(int Index, string Name, bool Legal)>();
         var skipRows = NonMerchantRows(lines);
+        var buyerSeen = false;
         for (var i = 0; i < headerEnd; i++)
         {
-            if (skipRows.Contains(i))
+            var isBuyerRow = lines[i].Has("CLIENTE", "ADQUIRIENTE", "COMPRADOR", "SENOR");
+
+            // "Razón social: ..." después de CLIENTE/ADQUIRIENTE/... es la del comprador, no la del comercio.
+            var buyerName = buyerSeen && lines[i].Folded.StartsWith("RAZON SOCIAL", StringComparison.Ordinal);
+            buyerSeen |= isBuyerRow;
+            if (skipRows.Contains(i) || buyerName)
             {
                 continue;
             }

@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.OS;
 using PiRadar.App.Services;
+using PiRadar.Core.Images;
 
 namespace PiRadar.App;
 
@@ -16,7 +17,6 @@ namespace PiRadar.App;
 public class ShareReceiverActivity : Activity
 {
     /// <summary>Muy por encima de cualquier foto: evita agotar la memoria con lo que mande otra app.</summary>
-    private const int MaxBytes = 64 * 1024 * 1024;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -72,7 +72,7 @@ public class ShareReceiverActivity : Activity
             while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
             {
                 memory.Write(buffer, 0, read);
-                if (memory.Length > MaxBytes)
+                if (memory.Length > DocumentLimits.MaxBytes)
                 {
                     return [];
                 }

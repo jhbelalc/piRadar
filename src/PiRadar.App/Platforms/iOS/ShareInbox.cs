@@ -1,5 +1,6 @@
 using Foundation;
 using PiRadar.App.Services;
+using PiRadar.Core.Images;
 
 namespace PiRadar.App;
 
@@ -27,7 +28,8 @@ public static class ShareInbox
         byte[] document;
         try
         {
-            document = File.ReadAllBytes(files[0].FullName);
+            // Un archivo enorme se descarta igual que en Android: se entrega vacío ("no se pudo leer").
+            document = files[0].Length > DocumentLimits.MaxBytes ? [] : File.ReadAllBytes(files[0].FullName);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

@@ -26,6 +26,15 @@ public class DocumentKindTests
     }
 
     [Fact]
+    public void Jpeg_with_pdf_signature_inside_is_still_an_image()
+    {
+        var bytes = new byte[600];
+        new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }.CopyTo(bytes, 0);
+        Encoding.ASCII.GetBytes("%PDF-").CopyTo(bytes, 300);
+        Assert.Equal(DocumentKind.Image, DocumentKindDetector.Detect(bytes));
+    }
+
+    [Fact]
     public void Jpeg_png_and_heic_are_images()
     {
         Assert.Equal(DocumentKind.Image, DocumentKindDetector.Detect([0xFF, 0xD8, 0xFF, 0xE0, 0, 0]));

@@ -31,9 +31,12 @@ Muestras: 5 PDF reales del usuario (fuera del repo, `~/Desarrollos/Recibos/pdf/`
 (`BankReceiptTests`). Con el parser actual: total 5/5 y fecha 5/5, comercio mal en 4/5. Cambios:
 - **Etiqueta → valor**, en la misma fila ("Valor pagado: $ 975.000") o en la siguiente ("Destino del pago" /
   "APORTES FACIL OI").
-- Total confirmado con `VALOR PAGADO`, `VALOR TRANSFERIDO`, `VALOR DEL PAGO`, `MONTO`, `VALOR` (etiqueta sola) y
-  `TOTAL` con el monto en la fila siguiente.
+- `VALOR PAGADO`, `VALOR TRANSFERIDO` y `VALOR DEL PAGO` mandan sobre las demás etiquetas y confirman el total.
+  `MONTO` y `VALOR` solo confirman si coinciden con el total elegido (en un datáfono "MONTO" es antes de la propina).
+  `TOTAL` a secas no confirma, igual que en un recibo de tienda.
 - Comercio por etiqueta: `DESTINO DEL PAGO`, `PAGADO A`, `PARA`, `DESTINATARIO`, `COMERCIO`, `RAZON SOCIAL…`.
+  `RAZON SOCIAL` no cuenta después de una fila de cliente/adquiriente/comprador (es la del comprador). Los estados
+  cortos ("Aprobado", "Pendiente", "Exitosa") se excluyen solo si son la fila entera: como prefijo ocultaban "ÉXITO SUBA".
   Nunca: quien paga (`REALIZADO POR`, `NOMBRE`, `EMPRESA`, `TITULAR`, `ORIGEN`), estados y títulos ("Pago pendiente",
   "Transacción aprobada", "Comprobante de pago", "Valor pagado").
 - Nuevo `ReceiptParseResult.Description` desde `MOTIVO`, `DESCRIPCION DEL PAGO`, `DESCRIPCION`, `CONCEPTO`;

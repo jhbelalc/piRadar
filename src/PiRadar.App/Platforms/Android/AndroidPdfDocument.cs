@@ -68,41 +68,91 @@ internal sealed class AndroidPdfDocument : IPdfDocument
 
     public int PageCount => Math.Min(_renderer.PageCount, PdfRenderPlan.MaxPages);
 
-    public byte[] RenderThumbnail(int pageIndex)
+    public byte[] RenderThumbnail(int pageIndex) =>
+        WithPage(pageIndex, page =>
+        {
+            // Miniatura de la zona con contenido: una captura guardada como PDF ocupa una esquina de la página.
+            var content = ProbeContent(page);
+            return DrawAndEncode(page, content ?? CropRect.Full, PdfRenderPlan.ThumbnailLongSide, PdfRenderer.ThumbnailQuality);
+        });
+
+    public byte[] RenderForOcr(int pageIndex) =>
+        WithPage(pageIndex, page =>
+        {
+            var content = ProbeContent(page) ?? throw new PdfException(PdfProblem.BlankPage);
+            return DrawAndEncode(page, content, PdfRenderPlan.OcrLongSide, PdfRenderer.OcrQuality);
+        });
+
+    /// <summary>
+    /// Abre la página, ejecuta <paramref name="work"/> y la cierra. Cualquier error de Java (incluida la falta de memoria)
+    /// se vuelve <see cref="PdfProblem.Unreadable"/>: un <c>Java.Lang.Throwable</c> sin atrapar tumba la app.
+    /// </summary>
+    private byte[] WithPage(int pageIndex, Func<Android.Graphics.Pdf.PdfRenderer.Page, byte[]> work)
     {
         lock (_gate)
         {
-            // Miniatura de la zona con contenido: una captura guardada como PDF ocupa una esquina de la página.
-            using var page = OpenPage(pageIndex);
-            CropRect? content;
-            using (var probe = Draw(page, CropRect.Full, PdfRenderPlan.ProbeLongSide))
+            var page = OpenPage(pageIndex);
+            try
             {
-                content = FindContent(probe);
-            }
+                if (page.Width <= 0 || page.Height <= 0)
+                {
+                    throw new PdfException(PdfProblem.Unreadable);
+                }
 
-            using var bitmap = Draw(page, content ?? CropRect.Full, PdfRenderPlan.ThumbnailLongSide);
-            return Encode(bitmap, PdfRenderer.ThumbnailQuality);
+                return work(page);
+            }
+            catch (Exception ex) when (ex is Java.Lang.Throwable or ArgumentException)
+            {
+                throw new PdfException(PdfProblem.Unreadable, ex);
+            }
+            finally
+            {
+                ClosePage(page);
+            }
         }
     }
 
-    public byte[] RenderForOcr(int pageIndex)
+    // Java lanza IllegalStateException si Page.close() se llama dos veces, y según la versión del enlace Dispose()
+    // también cierra la página: se tolera que ya esté cerrada.
+    private static void ClosePage(Android.Graphics.Pdf.PdfRenderer.Page page)
     {
-        lock (_gate)
+        try
         {
-            using var page = OpenPage(pageIndex);
-            CropRect? content;
-            using (var probe = Draw(page, CropRect.Full, PdfRenderPlan.ProbeLongSide))
-            {
-                content = FindContent(probe);
-            }
+            page.Close();
+        }
+        catch (Java.Lang.IllegalStateException)
+        {
+            // Ya cerrada.
+        }
 
-            if (content is null)
-            {
-                throw new PdfException(PdfProblem.BlankPage);
-            }
+        page.Dispose();
+    }
 
-            using var bitmap = Draw(page, content, PdfRenderPlan.OcrLongSide);
-            return Encode(bitmap, PdfRenderer.OcrQuality);
+    private static CropRect? ProbeContent(Android.Graphics.Pdf.PdfRenderer.Page page)
+    {
+        var probe = Draw(page, CropRect.Full, PdfRenderPlan.ProbeLongSide);
+        try
+        {
+            return FindContent(probe);
+        }
+        finally
+        {
+            probe.Recycle();
+            probe.Dispose();
+        }
+    }
+
+    private static byte[] DrawAndEncode(Android.Graphics.Pdf.PdfRenderer.Page page, CropRect region, int longSide, int quality)
+    {
+        var bitmap = Draw(page, region, longSide);
+        try
+        {
+            return Encode(bitmap, quality);
+        }
+        finally
+        {
+            bitmap.Recycle();
+            bitmap.Dispose();
         }
     }
 
@@ -177,9 +227,19 @@ internal sealed class AndroidPdfDocument : IPdfDocument
             }
 
             _disposed = true;
-            _renderer.Close();
-            _renderer.Dispose();
-            _descriptor.Dispose();
+            try
+            {
+                _renderer.Close();
+                _renderer.Dispose();
+            }
+            catch (Java.Lang.IllegalStateException)
+            {
+                // Ya cerrado.
+            }
+            finally
+            {
+                _descriptor.Dispose();
+            }
         }
     }
 }

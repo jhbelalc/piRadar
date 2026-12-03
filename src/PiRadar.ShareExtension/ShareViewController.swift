@@ -60,6 +60,8 @@ final class ShareViewController: UIViewController {
             try target.setResourceValues(values)
             return true
         } catch {
+            // No dejar un archivo a medias (o sin la protección) en la carpeta compartida.
+            try? files.removeItem(at: target)
             return false
         }
     }

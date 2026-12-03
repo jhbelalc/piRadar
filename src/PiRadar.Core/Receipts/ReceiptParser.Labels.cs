@@ -26,7 +26,7 @@ public static partial class ReceiptParser
     // Quien paga: nunca es el comercio.
     private static readonly Regex[] PayerLabels =
     [
-        Label(@"REALIZADO\s*POR"), Label(@"NOMBRE"), Label(@"EMPRESA"), Label(@"TITULAR"), Label(@"ORIGEN"),
+        Label(@"REALIZADO\s*POR"), Label(@"NOMBRE"), Label(@"EMPRESA"), Label(@"TITULAR"), Label(@"ORIGEN(?=\s*:|\s*$)"),
         Label(@"CEDULA"), Label(@"DOCUMENTO"),
     ];
 
@@ -45,8 +45,14 @@ public static partial class ReceiptParser
     [
         "PAGOPENDIENTE", "TRANSACCIONAPROBADA", "TRANSACCIONEXITOSA", "TRANSACCIONRECHAZADA", "PAGOEXITOSO",
         "PAGOAPROBADO", "COMPROBANTE", "VALORPAGADO", "ESTADO", "DATOSDELMOVIMIENTO", "MEDIODEPAGO",
-        "DESCARGAR", "IRALINICIO", "REFERENCIA", "APROBAD", "RECHAZAD", "PENDIENTE", "EXITOS",
+        "DESCARGAR", "IRALINICIO", "REFERENCIA",
     ];
+
+    // Estados que son toda la fila: por prefijo ocultarían comercios como "EXITO SUBA" ("EXITOSUBA").
+    private static readonly HashSet<string> StatusWords = new(StringComparer.Ordinal)
+    {
+        "APROBADO", "APROBADA", "RECHAZADO", "RECHAZADA", "PENDIENTE", "EXITOSO", "EXITOSA", "EXITOSAMENTE",
+    };
 
     private static readonly Regex TotalLabel = Label(
         @"VALOR\s*PAGADO|VALOR\s*TRANSFERIDO|VALOR\s*DEL\s*PAGO|MONTO|VALOR|TOTAL");
@@ -62,7 +68,7 @@ public static partial class ReceiptParser
     }
 
     private static bool IsStatusText(string compact) =>
-        NonMerchantStarts.Any(s => compact.StartsWith(s, StringComparison.Ordinal));
+        StatusWords.Contains(compact) || NonMerchantStarts.Any(s => compact.StartsWith(s, StringComparison.Ordinal));
 
     private static bool IsKnownLabel(Line line) =>
         IsStatusText(line.Compact)
@@ -97,10 +103,17 @@ public static partial class ReceiptParser
     private static IReadOnlyList<string> FindLabeledMerchants(List<Line> lines)
     {
         var result = new List<string>();
+        var buyerSeen = false;
         foreach (var line in lines)
         {
             foreach (var label in MerchantLabels)
             {
+                // "Razón social" después de CLIENTE/ADQUIRIENTE/... es la del comprador, no la del comercio.
+                if (buyerSeen && label.ToString().Contains("SOCIAL", StringComparison.Ordinal) && label.IsMatch(line.Folded))
+                {
+                    break;
+                }
+
                 if (LabelValue(lines, line, label, allowNextRow: true) is not { } value)
                 {
                     continue;
@@ -119,6 +132,8 @@ public static partial class ReceiptParser
 
                 break;
             }
+
+            buyerSeen |= line.Has("CLIENTE", "ADQUIRIENTE", "COMPRADOR", "SENOR");
         }
 
         return result;
@@ -205,7 +220,7 @@ public static partial class ReceiptParser
             && AmountParser.Find(value).Count < 2;
     }
 
-    private sealed record LabeledAmount(decimal Value, bool IsTotalWord);
+    private sealed record LabeledAmount(decimal Value, bool IsTotalWord, bool Strong);
 
     /// <summary>Montos que siguen a una etiqueta de total ("Valor pagado: $ 975.000", "Total COP 468.900,00").</summary>
     private static List<LabeledAmount> FindLabeledAmounts(List<Line> lines, Currency currency)
@@ -245,7 +260,9 @@ public static partial class ReceiptParser
 
             if (amount is { } a && IsPlausible(a.Value, currency))
             {
-                result.Add(new LabeledAmount(a.Value, m.Value.TrimStart().StartsWith("TOTAL", StringComparison.Ordinal)));
+                var label = TextNormalizer.Compact(m.Value);
+                result.Add(new LabeledAmount(a.Value, label.StartsWith("TOTAL", StringComparison.Ordinal),
+                    label is "VALORPAGADO" or "VALORTRANSFERIDO" or "VALORDELPAGO"));
             }
         }
 
