@@ -44,6 +44,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton(sp =>
 			new DatabaseHost(sp.GetRequiredService<IDatabaseKeyProvider>(), DatabaseLocation.GetDatabasePath()));
 		builder.Services.AddPiRadarData();
+		builder.Services.AddSingleton<IPdfRenderer, PdfRenderer>();
 		builder.Services.AddSingleton<PiRadar.Core.Abstractions.IOcrService>(sp => new PluginOcrService(sp.GetRequiredService<Plugin.Maui.OCR.IOcrService>()));
 
 #if IOS

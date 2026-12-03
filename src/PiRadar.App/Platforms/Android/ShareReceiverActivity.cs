@@ -6,13 +6,13 @@ using PiRadar.App.Services;
 namespace PiRadar.App;
 
 /// <summary>
-/// Recibe la imagen que otra app comparte con piRadar y abre la app. Es aparte de <see cref="MainActivity"/> para que la
+/// Recibe la imagen o el PDF que otra app comparte con piRadar y abre la app. Es aparte de <see cref="MainActivity"/> para que la
 /// app no se abra como una segunda copia dentro de la app que comparte. Transparente y no NoDisplay, porque la lectura
 /// termina después de onResume.
 /// </summary>
 [Activity(Label = "piRadar", Exported = true, NoHistory = true, ExcludeFromRecents = true,
     Theme = "@android:style/Theme.Translucent.NoTitleBar")]
-[IntentFilter([Intent.ActionSend], Categories = [Intent.CategoryDefault], DataMimeType = "image/*")]
+[IntentFilter([Intent.ActionSend], Categories = [Intent.CategoryDefault], DataMimeTypes = ["image/*", "application/pdf"])]
 public class ShareReceiverActivity : Activity
 {
     /// <summary>Muy por encima de cualquier foto: evita agotar la memoria con lo que mande otra app.</summary>
@@ -30,7 +30,7 @@ public class ShareReceiverActivity : Activity
             var photo = Read(uri);
             RunOnUiThread(() =>
             {
-                IncomingPhoto.Set(photo);
+                IncomingDocument.Set(photo);
                 var open = new Intent(this, typeof(MainActivity));
                 open.AddFlags(ActivityFlags.NewTask | ActivityFlags.ClearTop | ActivityFlags.SingleTop);
                 StartActivity(open);

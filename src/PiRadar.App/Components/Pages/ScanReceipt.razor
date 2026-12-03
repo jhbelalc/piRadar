@@ -6,6 +6,7 @@
 @inject ScanState ScanState
 @inject NavigationManager Navigation
 @inject ISettingsRepository SettingsRepository
+@inject IPdfRenderer PdfRenderer
 
 <PageBar Title="@Pick("Escanear recibo", "Scan receipt")" BackHref="transactions/new" HelpTopics="HelpTopics.Scan" />
 
@@ -16,7 +17,25 @@
             <img src="@_preview" alt="@Pick("Recibo", "Receipt")" style="max-height: 45vh; object-fit: contain; border-radius: 8px" />
         }
 
-        @if (_busy)
+        @if (_pdf is not null && !_busy)
+        {
+            <MudText Typo="Typo.subtitle1">@Pick("Elige la página del recibo", "Choose the receipt page")</MudText>
+            <MudGrid Spacing="2">
+                @for (var i = 0; i < _thumbnails.Count; i++)
+                {
+                    var index = i;
+                    <MudItem xs="6" sm="4">
+                        <MudPaper Outlined="true" Class="pa-2" Style="cursor: pointer; text-align: center" @onclick="() => ChoosePageAsync(index)">
+                            <img id="@($"pdf-page-{index}")" src="@_thumbnails[index]" alt="@Pick($"Página {index + 1}", $"Page {index + 1}")"
+                                 style="display: block; margin: 0 auto 4px; max-width: 100%; max-height: 28vh; object-fit: contain" />
+                            <MudText Typo="Typo.caption">@Pick($"Página {index + 1}", $"Page {index + 1}")</MudText>
+                        </MudPaper>
+                    </MudItem>
+                }
+            </MudGrid>
+            <MudButton id="pdf-cancel" Variant="Variant.Text" FullWidth="true" OnClick="CancelPdfPicker">@Pick("Cancelar", "Cancel")</MudButton>
+        }
+        else if (_busy)
         {
             <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="py-4">
                 <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
@@ -49,6 +68,14 @@
             }
             <MudButton id="pick-photo" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Large" FullWidth="true"
                        StartIcon="@Icons.Material.Rounded.PhotoLibrary" OnClick="PickPhotoAsync">@Pick("Elegir de la galería", "Choose from gallery")</MudButton>
+            <MudButton id="pick-pdf" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Large" FullWidth="true"
+                       StartIcon="@Icons.Material.Rounded.PictureAsPdf" OnClick="PickPdfAsync">@Pick("Elegir PDF", "Choose PDF")</MudButton>
+            @if (BuildInfo.IsDebug && File.Exists(DebugPdfPath))
+            {
+                <MudButton id="debug-pdf" Variant="Variant.Text" FullWidth="true" OnClick="UseDebugPdfAsync">
+                    @Pick("PDF de prueba (Debug)", "Test PDF (Debug)")
+                </MudButton>
+            }
             @if (BuildInfo.IsDebug && File.Exists(DebugPhotoPath))
             {
                 <MudButton id="debug-photo" Variant="Variant.Text" FullWidth="true" OnClick="UseDebugPhotoAsync">
@@ -67,20 +94,27 @@
     private string? _error;
     private string? _preview;
 
-    /// <summary>Marca de una imagen compartida desde otra app (ver <see cref="IncomingPhoto"/>).</summary>
+    // PDF de varias páginas a la espera de que el usuario elija una (solo en memoria).
+    private IPdfDocument? _pdf;
+    private List<string> _thumbnails = [];
+
+    /// <summary>Marca de una imagen compartida desde otra app (ver <see cref="IncomingDocument"/>).</summary>
     [SupplyParameterFromQuery(Name = "shared")] public string? Shared { get; set; }
 
-    /// <summary>La imagen compartida entra igual que una elegida de la galería.</summary>
+    /// <summary>El archivo compartido entra igual que uno elegido en la galería o en el selector de PDF.</summary>
     protected override async Task OnParametersSetAsync()
     {
-        if (Shared is not null && IncomingPhoto.Take() is { } photo && !_busy)
+        if (Shared is not null && IncomingDocument.Take() is { } document && !_busy)
         {
-            await ProcessAsync(photo);
+            await ProcessDocumentAsync(document);
         }
     }
 
     /// <summary>Solo Debug: foto copiada con simctl/adb para probar sin cámara ni galería.</summary>
     private static string DebugPhotoPath => Path.Combine(FileSystem.AppDataDirectory, "scan-in.jpg");
+
+    /// <summary>Solo Debug: PDF copiado con simctl/adb para probar sin selector de archivos.</summary>
+    private static string DebugPdfPath => Path.Combine(FileSystem.AppDataDirectory, "scan-in.pdf");
 
     private Task TakePhotoAsync() => FromPickerAsync(() => MediaPicker.Default.CapturePhotoAsync(
         new MediaPickerOptions { Title = Pick("Recibo", "Receipt") }));
@@ -89,6 +123,177 @@
         new MediaPickerOptions { Title = Pick("Recibo", "Receipt"), SelectionLimit = 1 })).FirstOrDefault());
 
     private async Task UseDebugPhotoAsync() => await ProcessAsync(await File.ReadAllBytesAsync(DebugPhotoPath));
+
+    private async Task UseDebugPdfAsync() => await ProcessDocumentAsync(await File.ReadAllBytesAsync(DebugPdfPath));
+
+    private async Task PickPdfAsync()
+    {
+        _error = null;
+        FileResult? file;
+        try
+        {
+            file = await FilePicker.Default.PickAsync(new PickOptions
+            {
+                PickerTitle = Pick("Recibo en PDF", "Receipt PDF"),
+                FileTypes = FilePickerFileType.Pdf,
+            });
+        }
+        catch (PermissionException)
+        {
+            _error = Pick("piRadar no tiene permiso para leer archivos. Actívalo en los ajustes del teléfono.", "piRadar does not have permission to read files. Turn it on in the phone settings.");
+            return;
+        }
+
+        if (file is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        _status = Pick("Abriendo el PDF…", "Opening the PDF…");
+        StateHasChanged();
+
+        byte[] bytes;
+        try
+        {
+            bytes = await Task.Run(async () =>
+            {
+                await using var stream = await file.OpenReadAsync();
+                using var memory = new MemoryStream();
+                await stream.CopyToAsync(memory);
+                return memory.ToArray();
+            });
+        }
+        catch (IOException)
+        {
+            _busy = false;
+            _error = PdfMessage(PdfProblem.Unreadable);
+            return;
+        }
+
+        // Si el selector copió el PDF a la caché de la app, no se deja suelto.
+        DeleteIfInAppCache(file.FullPath);
+        await ProcessDocumentAsync(bytes);
+    }
+
+    /// <summary>Decide por los bytes (no por la extensión ni el tipo MIME) si es un PDF o una imagen.</summary>
+    private async Task ProcessDocumentAsync(byte[] document)
+    {
+        if (DocumentKindDetector.Detect(document) == DocumentKind.Pdf)
+        {
+            await OpenPdfAsync(document);
+        }
+        else
+        {
+            await ProcessAsync(document);
+        }
+    }
+
+    private static string PdfMessage(PdfProblem problem) => problem switch
+    {
+        PdfProblem.PasswordRequired => Pick(
+            "Este PDF tiene contraseña. Ábrelo, guárdalo o compártelo sin contraseña, o toma una captura de pantalla.",
+            "This PDF is password-protected. Open it, save it or share it without a password, or take a screenshot."),
+        PdfProblem.BlankPage => Pick(
+            "La página está en blanco. Elige otra página o prueba con otro archivo.",
+            "The page is blank. Choose another page or try another file."),
+        _ => Pick(
+            "No se pudo leer el PDF. Prueba con otro archivo o toma una captura de pantalla.",
+            "The PDF could not be read. Try another file or take a screenshot."),
+    };
+
+    private async Task OpenPdfAsync(byte[] pdf)
+    {
+        ClosePdf();
+        _cts = new CancellationTokenSource();
+        _busy = true;
+        _error = null;
+        _status = Pick("Abriendo el PDF…", "Opening the PDF…");
+        StateHasChanged();
+        IPdfDocument? document = null;
+        try
+        {
+            var token = _cts.Token;
+            document = await Task.Run(() => PdfRenderer.Open(pdf), token);
+            if (document.PageCount > 1)
+            {
+                var opened = document;
+                _thumbnails = await Task.Run(() => Enumerable.Range(0, opened.PageCount)
+                    .Select(i => "data:image/jpeg;base64," + Convert.ToBase64String(opened.RenderThumbnail(i)))
+                    .ToList(), token);
+                _pdf = document;
+                document = null;
+                return;
+            }
+
+            await RenderAndProcessPdfAsync(document, 0);
+        }
+        catch (PdfException ex)
+        {
+            _error = PdfMessage(ex.Problem);
+        }
+        catch (OperationCanceledException)
+        {
+            _preview = null;
+        }
+        finally
+        {
+            document?.Dispose();
+            _busy = false;
+            _cts?.Dispose();
+            _cts = null;
+        }
+    }
+
+    private async Task ChoosePageAsync(int index)
+    {
+        if (_pdf is not { } document || _busy)
+        {
+            return;
+        }
+
+        _pdf = null;
+        _thumbnails = [];
+        _cts = new CancellationTokenSource();
+        _busy = true;
+        _error = null;
+        try
+        {
+            await RenderAndProcessPdfAsync(document, index);
+        }
+        catch (PdfException ex)
+        {
+            _error = PdfMessage(ex.Problem);
+        }
+        catch (OperationCanceledException)
+        {
+            _preview = null;
+        }
+        finally
+        {
+            document.Dispose();
+            _busy = false;
+            _cts?.Dispose();
+            _cts = null;
+        }
+    }
+
+    private async Task RenderAndProcessPdfAsync(IPdfDocument document, int index)
+    {
+        _status = Pick("Preparando la página…", "Preparing the page…");
+        StateHasChanged();
+        var jpeg = await Task.Run(() => document.RenderForOcr(index), _cts!.Token);
+        await ProcessAsync(jpeg, isPdf: true);
+    }
+
+    private void CancelPdfPicker() => ClosePdf();
+
+    private void ClosePdf()
+    {
+        _pdf?.Dispose();
+        _pdf = null;
+        _thumbnails = [];
+    }
 
     private async Task FromPickerAsync(Func<Task<FileResult?>> pick)
     {
@@ -137,9 +342,13 @@
         await ProcessAsync(bytes);
     }
 
-    private async Task ProcessAsync(byte[] photo)
+    /// <summary>
+    /// <paramref name="isPdf"/>: la página ya viene recortada al contenido y a buena resolución desde el PDF; no hay recorte
+    /// automático y el motor se anota con "+pdf". Con PDF la llama <c>RenderAndProcessPdfAsync</c> ya con <c>_cts</c>.
+    /// </summary>
+    private async Task ProcessAsync(byte[] photo, bool isPdf = false)
     {
-        _cts = new CancellationTokenSource();
+        _cts ??= new CancellationTokenSource();
         _busy = true;
         _error = null;
         try
@@ -160,18 +369,23 @@
 
             // Recorte automático al texto del recibo: solo ese texto propone total, fecha y comercio, y solo esa parte
             // de la foto se guarda. El usuario lo ajusta después en el formulario (Recortar).
-            var auto = await Task.Run(() => ReceiptAutoCrop.Suggest(page.Elements, prepared.SourceWidth, prepared.SourceHeight));
-            var cropped = page.CropTo(auto, prepared.SourceWidth, prepared.SourceHeight);
-            if (cropped.Elements.Count == 0)
+            var auto = CropRect.Full;
+            var cropped = page;
+            if (!isPdf)
             {
-                (auto, cropped) = (CropRect.Full, page);
+                auto = await Task.Run(() => ReceiptAutoCrop.Suggest(page.Elements, prepared.SourceWidth, prepared.SourceHeight));
+                cropped = page.CropTo(auto, prepared.SourceWidth, prepared.SourceHeight);
+                if (cropped.Elements.Count == 0)
+                {
+                    (auto, cropped) = (CropRect.Full, page);
+                }
             }
 
             var image = await Task.Run(() => ReceiptPhoto.Crop(prepared.Image, auto), _cts.Token);
             // Sin NIT ni pistas de moneda en el recibo, se asume la moneda base del usuario.
             var parsed = ReceiptParser.Parse(
                 cropped, DateOnly.FromDateTime(DateTime.Today), await SettingsRepository.GetBaseCurrencyAsync());
-            ScanState.Pending = new PendingScan(image, cropped.Engine, parsed, prepared.Image, auto);
+            ScanState.Pending = new PendingScan(image, isPdf ? cropped.Engine + "+pdf" : cropped.Engine, parsed, prepared.Image, auto);
             Navigation.NavigateTo("transactions/new?scan=1");
         }
         catch (OperationCanceledException)
@@ -209,5 +423,9 @@
         }
     }
 
-    public void Dispose() => _cts?.Cancel();
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _pdf?.Dispose();
+    }
 }

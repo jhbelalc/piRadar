@@ -4,7 +4,7 @@ using PiRadar.App.Services;
 namespace PiRadar.App;
 
 /// <summary>
-/// Recoge la imagen que dejó la extensión de compartir en el App Group. La carpeta queda vacía: de ahí en adelante la
+/// Recoge la imagen o el PDF que dejó la extensión de compartir en el App Group. La carpeta queda vacía: de ahí en adelante la
 /// imagen vive solo en memoria y, al guardar, en la BD cifrada.
 /// </summary>
 public static class ShareInbox
@@ -24,14 +24,14 @@ public static class ShareInbox
             return;
         }
 
-        byte[] photo;
+        byte[] document;
         try
         {
-            photo = File.ReadAllBytes(files[0].FullName);
+            document = File.ReadAllBytes(files[0].FullName);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            photo = [];
+            document = [];
         }
 
         foreach (var file in files)
@@ -39,7 +39,7 @@ public static class ShareInbox
             file.Delete();
         }
 
-        MainThread.BeginInvokeOnMainThread(() => IncomingPhoto.Set(photo));
+        MainThread.BeginInvokeOnMainThread(() => IncomingDocument.Set(document));
     });
 
     /// <summary>

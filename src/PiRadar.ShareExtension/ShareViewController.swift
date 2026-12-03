@@ -1,11 +1,13 @@
 import UIKit
 
-/// Copia la imagen compartida a `inbox/` del App Group y pide abrir piRadar: una extensión no puede abrir su app.
-/// No decodifica la imagen (límite de memoria de las extensiones): eso lo hace la app, que la recoge con `ShareInbox`.
+/// Copia la imagen o el PDF compartido a `inbox/` del App Group y pide abrir piRadar: una extensión no puede abrir su app.
+/// No decodifica ni abre el archivo (límite de memoria de las extensiones): eso lo hace la app, que lo recoge con
+/// `ShareInbox` y decide si es imagen o PDF por sus primeros bytes.
 @objc(ShareViewController)
 final class ShareViewController: UIViewController {
     private static let appGroup = "group.com.jhbelalc.piradar"
-    private static let imageType = "public.image"
+    // El PDF primero: algunas apps entregan un PDF que también se anuncia como imagen.
+    private static let types = ["com.adobe.pdf", "public.image"]
 
     private var started = false
 
@@ -15,26 +17,27 @@ final class ShareViewController: UIViewController {
         started = true
 
         let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
-        let provider = items
-            .flatMap { $0.attachments ?? [] }
-            .first { $0.hasItemConformingToTypeIdentifier(Self.imageType) }
-        guard let provider else {
+        let attachments = items.flatMap { $0.attachments ?? [] }
+        let match = Self.types.lazy.compactMap { type in
+            attachments.first { $0.hasItemConformingToTypeIdentifier(type) }.map { ($0, type) }
+        }.first
+        guard let (provider, type) = match else {
             finish(saved: false)
             return
         }
 
-        provider.loadItem(forTypeIdentifier: Self.imageType, options: nil) { [weak self] item, error in
+        provider.loadItem(forTypeIdentifier: type, options: nil) { [weak self] item, error in
             let saved = error == nil && Self.save(item)
             DispatchQueue.main.async { self?.finish(saved: saved) }
         }
     }
 
-    /// La app que comparte entrega un archivo (Fotos), bytes o una imagen en memoria (algunas apps).
+    /// La app que comparte entrega un archivo (Fotos, Archivos, Mail), bytes o una imagen en memoria (algunas apps).
     private static func save(_ item: NSSecureCoding?) -> Bool {
         let files = FileManager.default
         guard let group = files.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return false }
         let folder = group.appendingPathComponent("inbox", isDirectory: true)
-        var target = folder.appendingPathComponent("\(UUID().uuidString).image")
+        var target = folder.appendingPathComponent("\(UUID().uuidString).shared")
 
         do {
             try files.createDirectory(at: folder, withIntermediateDirectories: true)

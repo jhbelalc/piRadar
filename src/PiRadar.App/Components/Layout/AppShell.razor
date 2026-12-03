@@ -30,7 +30,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        IncomingPhoto.Arrived += OnPhotoArrived;
+        IncomingDocument.Arrived += OnPhotoArrived;
         await ThemeState.LoadAsync();
         await HomeTitleState.LoadAsync();
     }
@@ -40,7 +40,7 @@
         // Arranque en frío: la imagen llegó antes de abrir la BD.
         if (firstRender)
         {
-            OpenIncomingPhoto();
+            OpenIncomingDocument();
         }
 
 #if DEBUG
@@ -53,16 +53,16 @@
 #endif
     }
 
-    private void OnPhotoArrived() => _ = InvokeAsync(OpenIncomingPhoto);
+    private void OnPhotoArrived() => _ = InvokeAsync(OpenIncomingDocument);
 
     /// <summary>Cada imagen lleva su marca en la dirección: dos seguidas son dos navegaciones.</summary>
-    private void OpenIncomingPhoto()
+    private void OpenIncomingDocument()
     {
-        if (IncomingPhoto.IsWaiting)
+        if (IncomingDocument.IsWaiting)
         {
             Navigation.NavigateTo($"scan?shared={DateTime.UtcNow.Ticks}");
         }
     }
 
-    public void Dispose() => IncomingPhoto.Arrived -= OnPhotoArrived;
+    public void Dispose() => IncomingDocument.Arrived -= OnPhotoArrived;
 }
