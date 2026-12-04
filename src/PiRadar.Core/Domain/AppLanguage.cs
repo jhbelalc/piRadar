@@ -38,9 +38,9 @@ public static class AppLocale
     /// <summary>Elige el texto del idioma vigente. Todo texto visible de la app pasa por aquí.</summary>
     public static string Pick(string spanish, string english) => IsEnglish ? english : spanish;
 
-    /// <summary>Idioma del dispositivo: inglés si el idioma de la interfaz es inglés; si no, español.</summary>
+    /// <summary>Idioma del dispositivo: español solo si el idioma de la interfaz es español; cualquier otro, inglés.</summary>
     public static AppLanguage FromDevice(CultureInfo culture) =>
-        culture.TwoLetterISOLanguageName == "en" ? AppLanguage.English : AppLanguage.Spanish;
+        culture.TwoLetterISOLanguageName == "es" ? AppLanguage.Spanish : AppLanguage.English;
 
     /// <summary>Código para guardar en ajustes ("es" / "en").</summary>
     public static string Code(AppLanguage language) => language == AppLanguage.English ? "en" : "es";

@@ -309,9 +309,12 @@ public static partial class ReceiptParser
         return false;
     }
 
-    private static bool IsPlausible(decimal value, Currency currency) => currency == Currency.COP
-        ? value is >= 100 and <= 100_000_000
-        : value is >= 0.5m and <= 1_000_000;
+    private static bool IsPlausible(decimal value, Currency currency) => currency switch
+    {
+        Currency.COP => value is >= 100 and <= 100_000_000,
+        Currency.JPY => value is >= 1 and <= 100_000_000,
+        _ => value is >= 0.5m and <= 1_000_000,
+    };
 
     private static Money ToMoney(decimal value, Currency currency) =>
         Money.FromDecimal(decimal.Round(value, currency.Scale(), MidpointRounding.AwayFromZero), currency);
@@ -506,10 +509,38 @@ public static partial class ReceiptParser
             return Currency.GBP;
         }
 
-        var usd = lines.Any(l => l.Folded.Contains("US$", StringComparison.Ordinal)
-                || l.Folded.Contains("U$S", StringComparison.Ordinal) || UsdCode().IsMatch(l.Folded))
-            || lines.Any(l => l.Has("ORDERTOTAL", "SHIPPING", "YOURORDER", "SALESTAX", "GRANDTOTAL", "ITEMPRICE"))
-            || lines.Any(l => UsReceiptWords().IsMatch(l.Folded));
+        if (lines.Any(l => l.Folded.Contains('₪') || IlsCode().IsMatch(l.Folded)))
+        {
+            return Currency.ILS;
+        }
+
+        if (lines.Any(l => l.Folded.Contains("CN¥", StringComparison.Ordinal) || l.Folded.Contains('元') || CnyCode().IsMatch(l.Folded)))
+        {
+            return Currency.CNY;
+        }
+
+        if (lines.Any(l => l.Folded.Contains('円') || JpyCode().IsMatch(l.Folded)))
+        {
+            return Currency.JPY;
+        }
+
+        if (lines.Any(l => l.Folded.Contains('¥')))
+        {
+            return fallback == Currency.CNY ? Currency.CNY : Currency.JPY;
+        }
+
+        if (lines.Any(l => l.Folded.Contains("A$", StringComparison.Ordinal) || AudCode().IsMatch(l.Folded)))
+        {
+            return Currency.AUD;
+        }
+
+        var explicitUsd = lines.Any(l => l.Folded.Contains("US$", StringComparison.Ordinal)
+            || l.Folded.Contains("U$S", StringComparison.Ordinal) || UsdCode().IsMatch(l.Folded));
+        // Con AUD de respaldo, "$" y las palabras en inglés son dólares australianos: solo lo explícito es USD.
+        var usd = explicitUsd
+            || (fallback != Currency.AUD
+                && (lines.Any(l => l.Has("ORDERTOTAL", "SHIPPING", "YOURORDER", "SALESTAX", "GRANDTOTAL", "ITEMPRICE"))
+                    || lines.Any(l => UsReceiptWords().IsMatch(l.Folded))));
         return usd ? Currency.USD : fallback;
     }
 
@@ -531,6 +562,18 @@ public static partial class ReceiptParser
 
     [GeneratedRegex(@"\bGBP\b")]
     private static partial Regex GbpCode();
+
+    [GeneratedRegex(@"\b(?:ILS|NIS)\b")]
+    private static partial Regex IlsCode();
+
+    [GeneratedRegex(@"\b(?:CNY|RMB)\b")]
+    private static partial Regex CnyCode();
+
+    [GeneratedRegex(@"\bJPY\b")]
+    private static partial Regex JpyCode();
+
+    [GeneratedRegex(@"\bAUD\b")]
+    private static partial Regex AudCode();
 
     [GeneratedRegex(@"\bUSD\b")]
     private static partial Regex UsdCode();

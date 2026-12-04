@@ -1,4 +1,4 @@
-# Euro y libra esterlina (1.7.0)
+# Euro, libra y otras monedas (1.7.0)
 
 ## Objetivo
 Que piRadar sirva en Europa: el euro (EUR) y la libra esterlina (GBP) como monedas nuevas, con su formato, en el
@@ -13,6 +13,14 @@ lector de recibos, la importación, las tasas y el respaldo. Quien ya usa la app
   país del euro ⇒ EUR; Reino Unido (GB, GG, JE, IM) ⇒ GBP; Colombia ⇒ COP; cualquier otro país de América ⇒ USD;
   resto del mundo ⇒ USD (supuesto, no lo definió el usuario). Aplica también a "Empezar de cero". Las BD existentes
   no cambian.
+
+- **Más monedas** (pedido del usuario, mismo día): dólar australiano (AUD, `A$`), yuan (CNY, `CN¥`), yen (JPY, `¥`,
+  sin decimales) y nuevo séquel (ILS, `₪`), con símbolo delante. Regiones: AU y sus territorios ⇒ AUD, CN ⇒ CNY,
+  JP ⇒ JPY, IL ⇒ ILS. Recibos: `¥` suelto ⇒ CNY si la base es CNY, si no JPY; con base AUD solo `US$`/`USD`
+  explícitos dan USD. Rusia se descartó.
+- **Idioma**: español solo si el teléfono está en español; cualquier otro idioma ⇒ inglés (antes: inglés solo si era
+  inglés). La preferencia guardada en Ajustes manda. El OCR solo lee alfabeto latino: en recibos en chino, japonés o
+  hebreo se leen montos y fechas, no nombres.
 
 ## Dominio (Core)
 - `Currency.EUR` y `Currency.GBP` (al final, se guardan como texto "EUR"/"GBP"); `Scale` = 2; `Symbol` = "€"/"£";

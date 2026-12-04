@@ -13,7 +13,12 @@ public static class RegionCurrency
     // Reino Unido y dependencias de la Corona.
     private static readonly HashSet<string> Sterling = new(StringComparer.OrdinalIgnoreCase) { "GB", "GG", "JE", "IM" };
 
-    /// <summary>EUR, GBP o COP según la región; cualquier otra, nula o vacía ⇒ USD.</summary>
+    private static readonly HashSet<string> Australian = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "AU", "CX", "CC", "NF", "NR", "KI", "TV",
+    };
+
+    /// <summary>EUR, GBP, AUD, CNY, JPY, ILS o COP según la región; cualquier otra, nula o vacía ⇒ USD.</summary>
     public static Currency ForRegion(string? isoRegion)
     {
         var region = isoRegion?.Trim();
@@ -24,6 +29,10 @@ public static class RegionCurrency
 
         if (Euro.Contains(region)) return Currency.EUR;
         if (Sterling.Contains(region)) return Currency.GBP;
+        if (Australian.Contains(region)) return Currency.AUD;
+        if (region.Equals("CN", StringComparison.OrdinalIgnoreCase)) return Currency.CNY;
+        if (region.Equals("JP", StringComparison.OrdinalIgnoreCase)) return Currency.JPY;
+        if (region.Equals("IL", StringComparison.OrdinalIgnoreCase)) return Currency.ILS;
         return region.Equals("CO", StringComparison.OrdinalIgnoreCase) ? Currency.COP : Currency.USD;
     }
 }

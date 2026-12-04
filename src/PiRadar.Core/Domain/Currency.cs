@@ -7,6 +7,10 @@ public enum Currency
     USD,
     EUR,
     GBP,
+    AUD,
+    CNY,
+    JPY,
+    ILS,
 }
 
 public static class CurrencyExtensions
@@ -18,6 +22,10 @@ public static class CurrencyExtensions
         Currency.USD => 2,
         Currency.EUR => 2,
         Currency.GBP => 2,
+        Currency.AUD => 2,
+        Currency.CNY => 2,
+        Currency.JPY => 0,
+        Currency.ILS => 2,
         _ => throw new ArgumentOutOfRangeException(nameof(currency), currency, null),
     };
 
@@ -28,6 +36,10 @@ public static class CurrencyExtensions
         Currency.USD => AppLocale.IsEnglish ? "$" : "US$",
         Currency.EUR => "€",
         Currency.GBP => "£",
+        Currency.AUD => "A$",
+        Currency.CNY => "CN¥",
+        Currency.JPY => "¥",
+        Currency.ILS => "₪",
         _ => throw new ArgumentOutOfRangeException(nameof(currency), currency, null),
     };
 
@@ -42,6 +54,10 @@ public static class CurrencyExtensions
         "USD" => Currency.USD,
         "EUR" => Currency.EUR,
         "GBP" => Currency.GBP,
+        "AUD" => Currency.AUD,
+        "CNY" => Currency.CNY,
+        "JPY" => Currency.JPY,
+        "ILS" => Currency.ILS,
         _ => throw new FormatException($"Código de moneda no soportado: '{code}'."),
     };
 }

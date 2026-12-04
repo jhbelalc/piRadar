@@ -86,6 +86,16 @@ public class CurrencyConverterTests
         Assert.Equal(new Money(2222, Currency.EUR), c.Convert(new Money(100000, Currency.COP), Currency.EUR, day));
     }
 
+    [Fact]
+    public void Convert_to_and_from_yen_uses_scale_zero()
+    {
+        var c = new CurrencyConverter([Rate(Currency.USD, Currency.JPY, 150m, new DateTime(2026, 9, 1))]);
+        var day = new DateTime(2026, 9, 10);
+
+        Assert.Equal(new Money(1500, Currency.JPY), c.Convert(new Money(1000, Currency.USD), Currency.JPY, day));
+        Assert.Equal(new Money(66667, Currency.USD), c.Convert(new Money(100000, Currency.JPY), Currency.USD, day));
+    }
+
     private static ExchangeRate Rate(Currency from, Currency to, decimal rate, DateTime date) =>
         new() { From = from, To = to, Rate = rate, EffectiveDate = date };
 

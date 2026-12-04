@@ -1,7 +1,7 @@
 namespace PiRadar.Core.Domain;
 
 /// <summary>
-/// Monto en unidades menores de su moneda (COP escala 0, USD, EUR y GBP escala 2). Nunca usar double/float para dinero.
+/// Monto en unidades menores de su moneda (COP escala 0, JPY escala 0; USD, EUR, GBP, AUD, CNY e ILS escala 2). Nunca usar double/float para dinero.
 /// </summary>
 public readonly record struct Money(long AmountMinor, Currency Currency)
 {

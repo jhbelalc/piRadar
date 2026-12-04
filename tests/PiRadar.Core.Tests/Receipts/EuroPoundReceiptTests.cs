@@ -50,6 +50,64 @@ public class EuroPoundReceiptTests
     }
 
     [Fact]
+    public void Australian_cafe_with_dollar_sign_stays_aud()
+    {
+        var result = ReceiptParser.Parse(
+            ["BONDI FLAT WHITE", "Flat white 4.50", "Eggs on toast 14.00", "TOTAL $18.50", "GST incl. 1.68", "Thank you"],
+            Today, Currency.AUD);
+
+        Assert.Equal(Currency.AUD, result.Currency);
+        Assert.Equal(new Money(1850, Currency.AUD), result.Total);
+    }
+
+    [Fact]
+    public void Japanese_receipt_in_yen()
+    {
+        var result = ReceiptParser.Parse(["コーヒー店", "コーヒー ¥480", "ケーキ ¥800", "合計 ¥1,280"], Today, Currency.JPY);
+
+        Assert.Equal(Currency.JPY, result.Currency);
+        Assert.Equal(new Money(1280, Currency.JPY), result.Total);
+    }
+
+    [Fact]
+    public void Chinese_receipt_in_yuan()
+    {
+        var result = ReceiptParser.Parse(["茶馆", "绿茶 ¥28.00", "点心 ¥28.00", "合计 ¥56.00"], Today, Currency.CNY);
+
+        Assert.Equal(Currency.CNY, result.Currency);
+        Assert.Equal(new Money(5600, Currency.CNY), result.Total);
+    }
+
+    [Fact]
+    public void Bare_yen_sign_is_yen_unless_the_fallback_is_yuan()
+    {
+        string[] rows = ["SHOP", "Tea ¥30.00", "TOTAL ¥30.00"];
+
+        Assert.Equal(Currency.JPY, ReceiptParser.Parse(rows, Today, Currency.USD).Currency);
+        Assert.Equal(Currency.CNY, ReceiptParser.Parse(rows, Today, Currency.CNY).Currency);
+    }
+
+    [Fact]
+    public void Israeli_receipt_in_shekels_with_any_fallback()
+    {
+        string[] rows = ["בית קפה", "קפה ₪18.00", "עוגה ₪24.90", "סה\"כ ₪42.90"];
+
+        Assert.Equal(Currency.ILS, ReceiptParser.Parse(rows, Today, Currency.USD).Currency);
+        var result = ReceiptParser.Parse(rows, Today, Currency.EUR);
+        Assert.Equal(Currency.ILS, result.Currency);
+        Assert.Equal(new Money(4290, Currency.ILS), result.Total);
+    }
+
+    [Fact]
+    public void Explicit_usd_beats_an_aud_fallback()
+    {
+        var result = ReceiptParser.Parse(["DINER", "Burger 12.00", "Tax 1.00", "TOTAL USD 13.00"], Today, Currency.AUD);
+
+        Assert.Equal(Currency.USD, result.Currency);
+        Assert.Equal(new Money(1300, Currency.USD), result.Total);
+    }
+
+    [Fact]
     public void Receipt_without_clues_follows_a_euro_fallback()
     {
         var result = ReceiptParser.Parse(["CORNER CAFE", "Latte 4.50", "Muffin 3.25", "TOTAL 7.75"], Today, Currency.EUR);

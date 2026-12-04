@@ -449,18 +449,25 @@ public static partial class ImportRowParser
     /// Interpreta un monto escrito: quita símbolos y espacios, paréntesis o guion = negativo, y detecta la moneda de
     /// <c>US$</c>/<c>USD</c>/<c>COP</c>.
     /// </summary>
+    private const string StripPattern =
+        "US\\$|A\\$|CN¥|USD|COP|EUR|GBP|(?<![A-Z])(?:AUD|CNY|RMB|JPY|ILS|NIS)(?![A-Z])";
+
     internal static bool ParseAmount(string text, out decimal value, out Currency? currency)
     {
         value = 0;
         currency = null;
         var s = text;
         if (Regex.IsMatch(s, "US\\$|USD", RegexOptions.IgnoreCase)) currency = Currency.USD;
+        else if (Regex.IsMatch(s, "A\\$|(?<![A-Z])AUD(?![A-Z])", RegexOptions.IgnoreCase)) currency = Currency.AUD;
+        else if (Regex.IsMatch(s, "CN¥|元|(?<![A-Z])(?:CNY|RMB)(?![A-Z])", RegexOptions.IgnoreCase)) currency = Currency.CNY;
+        else if (Regex.IsMatch(s, "円|¥|(?<![A-Z])JPY(?![A-Z])", RegexOptions.IgnoreCase)) currency = Currency.JPY;
+        else if (Regex.IsMatch(s, "₪|(?<![A-Z])(?:ILS|NIS)(?![A-Z])", RegexOptions.IgnoreCase)) currency = Currency.ILS;
         else if (Regex.IsMatch(s, "COP", RegexOptions.IgnoreCase)) currency = Currency.COP;
         else if (Regex.IsMatch(s, "€|EUR", RegexOptions.IgnoreCase)) currency = Currency.EUR;
         else if (Regex.IsMatch(s, "£|GBP", RegexOptions.IgnoreCase)) currency = Currency.GBP;
 
-        s = Regex.Replace(s, "US\\$|USD|COP|EUR|GBP", "", RegexOptions.IgnoreCase);
-        s = new string(s.Where(c => !char.IsWhiteSpace(c) && c is not ('$' or '€' or '£')).ToArray());
+        s = Regex.Replace(s, StripPattern, "", RegexOptions.IgnoreCase);
+        s = new string(s.Where(c => !char.IsWhiteSpace(c) && c is not ('$' or '€' or '£' or '¥' or '₪' or '元' or '円')).ToArray());
         s = s.Replace('−', '-');
 
         var negative = false;
@@ -477,8 +484,8 @@ public static partial class ImportRowParser
     /// <summary>Texto que, sin espacios ni símbolos de moneda, son solo guiones: un cero o vacío en formato contable.</summary>
     internal static bool IsDashOnly(string text)
     {
-        var s = Regex.Replace(text, "US\\$|USD|COP|EUR|GBP", "", RegexOptions.IgnoreCase);
-        s = new string(s.Where(c => !char.IsWhiteSpace(c) && c is not ('$' or '€' or '£')).ToArray());
+        var s = Regex.Replace(text, StripPattern, "", RegexOptions.IgnoreCase);
+        s = new string(s.Where(c => !char.IsWhiteSpace(c) && c is not ('$' or '€' or '£' or '¥' or '₪' or '元' or '円')).ToArray());
         return s.Length > 0 && s.All(c => c is '-' or '–' or '—' or '−');
     }
 
@@ -508,12 +515,21 @@ public static partial class ImportRowParser
         if (raw.Trim() == "$") return Currency.COP;
         if (raw.Trim() == "€") return Currency.EUR;
         if (raw.Trim() == "£") return Currency.GBP;
+        var symbol = raw.Trim();
+        if (symbol.Equals("A$", StringComparison.OrdinalIgnoreCase)) return Currency.AUD;
+        if (symbol.Equals("CN¥", StringComparison.OrdinalIgnoreCase) || symbol == "元") return Currency.CNY;
+        if (symbol is "¥" or "円") return Currency.JPY;
+        if (symbol == "₪") return Currency.ILS;
         return ImportText.Key(raw) switch
         {
             "COP" or "PESOS" or "PESO" or "PESOS COLOMBIANOS" => Currency.COP,
             "USD" or "US" or "DOLARES" or "DOLAR" or "DOLLAR" or "DOLLARS" => Currency.USD,
             "EUR" or "EURO" or "EUROS" => Currency.EUR,
             "GBP" or "LIBRA" or "LIBRAS" or "LIBRA ESTERLINA" or "LIBRAS ESTERLINAS" or "POUND" or "POUNDS" or "STERLING" => Currency.GBP,
+            "AUD" or "DOLAR AUSTRALIANO" or "DOLARES AUSTRALIANOS" or "AUSTRALIAN DOLLAR" or "AUSTRALIAN DOLLARS" => Currency.AUD,
+            "CNY" or "RMB" or "YUAN" or "YUANES" => Currency.CNY,
+            "JPY" or "YEN" => Currency.JPY,
+            "ILS" or "NIS" or "SHEKEL" or "SHEKELS" or "SHEQEL" or "SEQUEL" or "NUEVO SEQUEL" or "NUEVOS SEQUELES" => Currency.ILS,
             _ => null,
         };
     }

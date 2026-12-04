@@ -125,6 +125,15 @@ public class ImportRowParserTests
     [InlineData("+1.000", 1000, null)]
     [InlineData("COP 50.000", 50000, Currency.COP)]
     [InlineData(" $ 1.500 ", 1500, null)]
+    [InlineData("12,50 €", 12.5, Currency.EUR)]
+    [InlineData("£4.20", 4.2, Currency.GBP)]
+    [InlineData("A$12.50", 12.5, Currency.AUD)]
+    [InlineData("CN¥ 56", 56, Currency.CNY)]
+    [InlineData("56元", 56, Currency.CNY)]
+    [InlineData("¥1,280", 1280, Currency.JPY)]
+    [InlineData("1.280円", 1280, Currency.JPY)]
+    [InlineData("₪42.90", 42.9, Currency.ILS)]
+    [InlineData("42,90 NIS", 42.9, Currency.ILS)]
     public void Parse_amount(string text, double expected, Currency? cur)
     {
         Assert.True(ImportRowParser.ParseAmount(text, out var v, out var c));
@@ -187,11 +196,26 @@ public class ImportRowParserTests
     }
 
     [Fact]
+    public void Currency_column_accepts_new_currency_names()
+    {
+        var m = Map(null, F.Date, F.Amount, F.Currency);
+        var d = new DateTime(2026, 8, 3);
+        string[] names = ["A$", "AUD", "dólar australiano", "Australian dollars", "CN¥", "CNY", "RMB", "yuan", "元", "JPY", "yen", "円", "¥",
+            "₪", "ILS", "NIS", "shekels", "sheqel", "sequel", "Nuevo Séquel"];
+        Currency[] expected = [Currency.AUD, Currency.AUD, Currency.AUD, Currency.AUD, Currency.CNY, Currency.CNY, Currency.CNY, Currency.CNY,
+            Currency.CNY, Currency.JPY, Currency.JPY, Currency.JPY, Currency.JPY, Currency.ILS, Currency.ILS, Currency.ILS, Currency.ILS,
+            Currency.ILS, Currency.ILS, Currency.ILS];
+        var p = Run(names.Select(n => new object?[] { d, 10, n }).ToArray(), m);
+        Assert.Empty(p.Errors);
+        Assert.Equal(expected, p.Rows.Select(r => r.Amount.Currency));
+    }
+
+    [Fact]
     public void Currency_column_and_text()
     {
         var m = Map(null, F.Date, F.Amount, F.Currency);
         var d = new DateTime(2026, 8, 3);
-        var p = Run([[d, 10, "USD"], [d, 10, "dólares"], [d, 10, "¥"], [d, "US$ 5,50", null], [d, 10, null], [d, "7", "$"]], m);
+        var p = Run([[d, 10, "USD"], [d, 10, "dólares"], [d, 10, "CHF"], [d, "US$ 5,50", null], [d, 10, null], [d, "7", "$"]], m);
         Assert.Equal(Currency.USD, p.Rows[0].Amount.Currency);
         Assert.Equal(Currency.USD, p.Rows[1].Amount.Currency);
         Assert.Equal(Currency.USD, p.Rows[2].Amount.Currency);
@@ -200,7 +224,7 @@ public class ImportRowParserTests
         Assert.Equal(Currency.COP, p.Rows[4].Amount.Currency);
         var err = Assert.Single(p.Errors);
         Assert.Equal(3, err.RowNumber);
-        Assert.Contains("¥", err.Message);
+        Assert.Contains("CHF", err.Message);
 
         var q = Run([[d, 10, null]], m, c: Currency.USD);
         Assert.Equal(Currency.USD, q.Rows[0].Amount.Currency);
