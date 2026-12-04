@@ -1,7 +1,7 @@
 namespace PiRadar.Core.Domain;
 
 /// <summary>
-/// Monto en unidades menores de su moneda (COP escala 0, USD escala 2). Nunca usar double/float para dinero.
+/// Monto en unidades menores de su moneda (COP escala 0, USD, EUR y GBP escala 2). Nunca usar double/float para dinero.
 /// </summary>
 public readonly record struct Money(long AmountMinor, Currency Currency)
 {
@@ -50,6 +50,11 @@ public readonly record struct Money(long AmountMinor, Currency Currency)
         var scale = Currency.Scale();
         var number = Math.Abs(ToDecimal()).ToString("N" + scale, AppLocale.Culture);
         var sign = AmountMinor < 0 ? "-" : string.Empty;
+        if (Currency.SymbolAfter())
+        {
+            return $"{sign}{number} {Currency.Symbol()}";
+        }
+
         var separator = AppLocale.IsEnglish ? string.Empty : " ";
         return $"{sign}{Currency.Symbol()}{separator}{number}";
     }

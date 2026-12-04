@@ -136,7 +136,7 @@ public static class MoneyParser
     private static string StripCurrency(string? text)
     {
         var result = (text ?? string.Empty).Trim();
-        foreach (var token in new[] { "US$", "USD", "COP", "$" })
+        foreach (var token in new[] { "US$", "USD", "COP", "EUR", "GBP", "€", "£", "$" })
         {
             result = result.Replace(token, string.Empty, StringComparison.OrdinalIgnoreCase);
         }

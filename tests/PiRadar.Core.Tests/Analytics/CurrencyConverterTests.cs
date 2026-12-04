@@ -70,6 +70,22 @@ public class CurrencyConverterTests
         Assert.Equal(new Money(5000, Currency.USD), transactions[1].Amount); // no modifica los originales
     }
 
+    [Fact]
+    public void Convert_euro_direct_and_inverse()
+    {
+        var c = new CurrencyConverter(
+        [
+            Rate(Currency.EUR, Currency.USD, 1.25m, new DateTime(2026, 9, 1)),
+            Rate(Currency.EUR, Currency.COP, 4500m, new DateTime(2026, 9, 1)),
+        ]);
+        var day = new DateTime(2026, 9, 10);
+
+        Assert.Equal(new Money(1250, Currency.USD), c.Convert(new Money(1000, Currency.EUR), Currency.USD, day));
+        Assert.Equal(new Money(800, Currency.EUR), c.Convert(new Money(1000, Currency.USD), Currency.EUR, day));
+        Assert.Equal(new Money(45000, Currency.COP), c.Convert(new Money(1000, Currency.EUR), Currency.COP, day));
+        Assert.Equal(new Money(2222, Currency.EUR), c.Convert(new Money(100000, Currency.COP), Currency.EUR, day));
+    }
+
     private static ExchangeRate Rate(Currency from, Currency to, decimal rate, DateTime date) =>
         new() { From = from, To = to, Rate = rate, EffectiveDate = date };
 

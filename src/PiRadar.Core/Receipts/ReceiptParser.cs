@@ -481,7 +481,7 @@ public static partial class ReceiptParser
     [GeneratedRegex(@"(?<![\d.])(?<num>\d{2,3}\.\d{3}\.\d{3}|\d{9})\s?-\s?(?<dv>\d|[LI]\b)(?!\d)")]
     private static partial Regex NitWithoutKeyword();
 
-    [GeneratedRegex(@"\b(?:COP|USD|US|MXN)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(?:COP|USD|US|MXN|EUR|GBP)\b", RegexOptions.IgnoreCase)]
     private static partial Regex CurrencyCode();
 
     [GeneratedRegex(@"NIT\s?/\s?C\.?\s?C|C\.?\s?C\.?\s?/\s?NIT")]
@@ -494,6 +494,16 @@ public static partial class ReceiptParser
         if (hasTaxId)
         {
             return Currency.COP;
+        }
+
+        if (lines.Any(l => l.Folded.Contains('€') || EurCode().IsMatch(l.Folded)))
+        {
+            return Currency.EUR;
+        }
+
+        if (lines.Any(l => l.Folded.Contains('£') || GbpCode().IsMatch(l.Folded)))
+        {
+            return Currency.GBP;
         }
 
         var usd = lines.Any(l => l.Folded.Contains("US$", StringComparison.Ordinal)
@@ -515,6 +525,12 @@ public static partial class ReceiptParser
 
     [GeneratedRegex(@"\b(?:TAX|TAXES|TIP|GRATUITY)\b", RegexOptions.IgnoreCase)]
     private static partial Regex EnglishTaxOrTip();
+
+    [GeneratedRegex(@"\bEUR\b")]
+    private static partial Regex EurCode();
+
+    [GeneratedRegex(@"\bGBP\b")]
+    private static partial Regex GbpCode();
 
     [GeneratedRegex(@"\bUSD\b")]
     private static partial Regex UsdCode();

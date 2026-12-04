@@ -111,7 +111,7 @@ internal static partial class AmountParser
     // No debe empezar pegado a letras, dígitos o asteriscos (códigos como "RJ49175108"; "MASTERCARD**6381" son los últimos 4 de la tarjeta), ni terminar pegado a letras o a otro número.
     [GeneratedRegex("""
         (?<![\p{L}\d.,*])
-        (?<cur>US\$|U\$S|\$|COP\b|USD\b)?\s?
+        (?<cur>US\$|U\$S|\$|€|£|COP\b|USD\b|EUR\b|GBP\b)?\s?
         (?<num>\d{1,3}(?:(?:[.,]\ ?|\ )\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)
         (?![\p{L}\d]|[.,]\d)
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.IgnoreCase)]

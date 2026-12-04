@@ -13,7 +13,7 @@ public class DomainTests
     }
 
     [Theory]
-    [InlineData("EUR")]
+    [InlineData("JPY")]
     [InlineData("cop")]
     [InlineData("1")]
     [InlineData("")]

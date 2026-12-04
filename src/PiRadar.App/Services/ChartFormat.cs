@@ -22,6 +22,16 @@ public static class ChartFormat
             };
         }
 
+        if (currency.SymbolAfter())
+        {
+            return abs switch
+            {
+                >= 1_000_000 => $"{(value / 1_000_000).ToString("0.#", culture)} M {symbol}",
+                >= 1_000 => $"{(value / 1_000).ToString("0", culture)} mil {symbol}",
+                _ => $"{value.ToString("0", culture)} {symbol}",
+            };
+        }
+
         return abs switch
         {
             >= 1_000_000 => $"{symbol} {(value / 1_000_000).ToString("0.#", culture)} M",

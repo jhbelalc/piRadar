@@ -5,6 +5,8 @@ public enum Currency
 {
     COP,
     USD,
+    EUR,
+    GBP,
 }
 
 public static class CurrencyExtensions
@@ -14,6 +16,8 @@ public static class CurrencyExtensions
     {
         Currency.COP => 0,
         Currency.USD => 2,
+        Currency.EUR => 2,
+        Currency.GBP => 2,
         _ => throw new ArgumentOutOfRangeException(nameof(currency), currency, null),
     };
 
@@ -22,14 +26,22 @@ public static class CurrencyExtensions
     {
         Currency.COP => AppLocale.IsEnglish ? "COP $" : "$",
         Currency.USD => AppLocale.IsEnglish ? "$" : "US$",
+        Currency.EUR => "€",
+        Currency.GBP => "£",
         _ => throw new ArgumentOutOfRangeException(nameof(currency), currency, null),
     };
+
+    /// <summary>En español el euro y la libra van después del número ("12,50 €"); en inglés, antes ("€12.50").</summary>
+    public static bool SymbolAfter(this Currency currency) =>
+        currency is Currency.EUR or Currency.GBP && !AppLocale.IsEnglish;
 
     // Enum.TryParse no sirve: acepta valores numéricos como "1".
     public static Currency ParseCode(string code) => code switch
     {
         "COP" => Currency.COP,
         "USD" => Currency.USD,
+        "EUR" => Currency.EUR,
+        "GBP" => Currency.GBP,
         _ => throw new FormatException($"Código de moneda no soportado: '{code}'."),
     };
 }

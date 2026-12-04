@@ -173,11 +173,25 @@ public class ImportRowParserTests
     }
 
     [Fact]
+    public void Currency_column_accepts_euro_and_pound_names()
+    {
+        var m = Map(null, F.Date, F.Amount, F.Currency);
+        var d = new DateTime(2026, 8, 3);
+        var p = Run([[d, 10, "EUR"], [d, 10, "euros"], [d, 10, "€"], [d, 10, "GBP"], [d, 10, "libras"], [d, 10, "£"], [d, "12,50 €", null], [d, "£4.20", null]], m);
+        Assert.Empty(p.Errors);
+        Assert.Equal(
+            [Currency.EUR, Currency.EUR, Currency.EUR, Currency.GBP, Currency.GBP, Currency.GBP, Currency.EUR, Currency.GBP],
+            p.Rows.Select(r => r.Amount.Currency));
+        Assert.Equal(1250, p.Rows[6].Amount.AmountMinor);
+        Assert.Equal(420, p.Rows[7].Amount.AmountMinor);
+    }
+
+    [Fact]
     public void Currency_column_and_text()
     {
         var m = Map(null, F.Date, F.Amount, F.Currency);
         var d = new DateTime(2026, 8, 3);
-        var p = Run([[d, 10, "USD"], [d, 10, "dólares"], [d, 10, "€"], [d, "US$ 5,50", null], [d, 10, null], [d, "7", "$"]], m);
+        var p = Run([[d, 10, "USD"], [d, 10, "dólares"], [d, 10, "¥"], [d, "US$ 5,50", null], [d, 10, null], [d, "7", "$"]], m);
         Assert.Equal(Currency.USD, p.Rows[0].Amount.Currency);
         Assert.Equal(Currency.USD, p.Rows[1].Amount.Currency);
         Assert.Equal(Currency.USD, p.Rows[2].Amount.Currency);
@@ -186,7 +200,7 @@ public class ImportRowParserTests
         Assert.Equal(Currency.COP, p.Rows[4].Amount.Currency);
         var err = Assert.Single(p.Errors);
         Assert.Equal(3, err.RowNumber);
-        Assert.Contains("€", err.Message);
+        Assert.Contains("¥", err.Message);
 
         var q = Run([[d, 10, null]], m, c: Currency.USD);
         Assert.Equal(Currency.USD, q.Rows[0].Amount.Currency);
