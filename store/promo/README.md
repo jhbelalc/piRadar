@@ -22,3 +22,14 @@ node render.js es tmp.mp4 --voice [--h]
 ffmpeg -i tmp.mp4 -i voice-es.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest out.mp4
 ```
 Con una grabación nueva hay que volver a medir los tramos (`-af silencedetect=noise=-35dB:d=0.6`) y ajustar `G` en `voice.py`.
+
+# Video "Un día con piRadar" (1.6)
+`promo-dia.html` (43 s, 1080×1920; `?lang=en`, `?fmt=h` para 1920×1080). Una persona alegre registra un recibo con
+foto en un restaurante, comparte desde el tren el comprobante PDF de su banco, recibe por chat una cuenta en PDF, la
+registra y la paga, y en la noche ve el análisis del día. Documentos, banco y chat genéricos, sin marcas.
+
+```sh
+PROMO=promo-dia.html node render.js es ~/Desktop/piRadar-un-dia-es.mp4 [--h]
+PROMO=promo-dia.html node render.js en stills/en --stills 5,17,36
+```
+Sin voz; los textos en pantalla llevan el mensaje.

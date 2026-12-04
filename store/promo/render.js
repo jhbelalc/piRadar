@@ -12,7 +12,7 @@ const path = require('path');
   });
   const page = await browser.newPage();
   await page.setViewport({ width: H ? 1920 : 1080, height: H ? 1080 : 1920, deviceScaleFactor: 1 });
-  await page.goto('file://' + path.join(__dirname, 'promo-1.5.html') + '?lang=' + lang + (H ? '&fmt=h' : '') + (V ? '&voice=1' : ''));
+  await page.goto('file://' + path.join(__dirname, process.env.PROMO || 'promo-1.5.html') + '?lang=' + lang + (H ? '&fmt=h' : '') + (V ? '&voice=1' : ''));
   await page.evaluate(() => document.fonts.ready);
 
   if (flag === '--stills') {

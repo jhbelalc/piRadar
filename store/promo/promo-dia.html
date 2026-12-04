@@ -1,0 +1,670 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Video "Un día con piRadar": persona alegre que registra un recibo con foto, un comprobante PDF del banco y una
+     cuenta recibida por chat, y al final del día ve el análisis. 1080×1920 (?fmt=h → 1920×1080), ?lang=en. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#FFF1E0;font-family:-apple-system,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;color:#1d2327}
+.abs{position:absolute}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#FFF1E0}
+.scene{position:absolute;left:0;top:0}
+/* captions */
+.cap{left:50px;right:50px;top:140px;text-align:center}
+.cap>div{display:inline-block;background:rgba(255,255,255,.94);border-radius:44px;padding:24px 42px;font-weight:800;font-size:68px;line-height:1.12;letter-spacing:-1.2px;color:#12302c;box-shadow:0 14px 40px rgba(0,0,0,.14)}
+.cap em{font-style:normal;color:#00695C}
+.cap .hl{background:linear-gradient(180deg,transparent 58%,#FFCA28 58%);padding:0 6px}
+#pill{left:0;right:0;top:448px;text-align:center}
+#pill span{display:inline-block;background:rgba(20,30,35,.72);color:#fff;font-size:34px;font-weight:700;padding:12px 30px;border-radius:40px}
+#dim{inset:0;background:#0b1416}
+/* phone */
+#phone{left:220px;top:540px;width:640px;height:1300px;background:#0f1314;border-radius:86px;padding:22px;box-shadow:0 40px 90px rgba(0,30,30,.45);transform-origin:50% 50%}
+#screen{position:relative;width:100%;height:100%;background:#F6F7F8;border-radius:66px;overflow:hidden}
+#notch{left:50%;top:18px;width:170px;height:46px;margin-left:-85px;background:#0f1314;border-radius:30px;z-index:20}
+.scr{position:absolute;left:0;top:0;width:596px;height:1256px;background:#F6F7F8;overflow:hidden}
+.appbar{left:0;right:0;top:0;height:170px;background:#00695C;color:#fff;font-size:38px;font-weight:700;padding:96px 36px 0}
+.card{background:#fff;border-radius:26px;box-shadow:0 4px 14px rgba(0,0,0,.07);padding:24px 28px}
+.lbl{font-size:25px;color:#5d6866;font-weight:600}
+.big{font-size:64px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.btn{left:36px;right:36px;height:100px;border-radius:50px;background:#00695C;color:#fff;font-size:36px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.tap{width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,202,40,.5);border:6px solid rgba(255,202,40,.95);z-index:30}
+.prog{left:60px;right:60px;height:16px;border-radius:8px;background:#d6dedd;overflow:hidden}
+.prog b{display:block;height:100%;background:#00897B}
+/* paper documents (em units so they scale) */
+.doc{background:#fff;border-radius:.4em;box-shadow:0 .5em 1.4em rgba(0,0,0,.25);padding:1.1em 1.1em 1.3em;color:#222;line-height:1.35}
+.doc .h{font-weight:800;text-align:center;font-size:1.25em;letter-spacing:.04em}
+.doc .s{text-align:center;color:#666;font-size:.85em;margin:.2em 0 .7em}
+.doc .r{display:flex;justify-content:space-between;gap:.6em;font-size:.95em;padding:.18em 0}
+.doc .r span:first-child{color:#555}
+.doc .t{display:flex;justify-content:space-between;font-weight:800;font-size:1.15em;border-top:.12em dashed #999;margin-top:.5em;padding-top:.45em}
+.doc .f{text-align:center;color:#777;font-size:.8em;margin-top:.8em}
+.doc.mono{font-family:"SF Mono",Menlo,Consolas,monospace}
+.pdfb{position:absolute;right:-.6em;top:-.6em;background:#D84343;color:#fff;font-weight:800;font-size:.9em;padding:.25em .6em;border-radius:.4em;font-family:-apple-system,Helvetica,Arial,sans-serif}
+/* form */
+.fld{position:relative;border:2px solid #cfd8d6;border-radius:16px;height:96px;margin-bottom:20px;padding:0 22px;display:flex;align-items:center;font-size:31px;background:#F6F7F8}
+.fld label{position:absolute;left:16px;top:-15px;background:#F6F7F8;padding:0 8px;font-size:21px;color:#5d6866;font-weight:600}
+.fld .v{display:flex;align-items:center;gap:14px;border-radius:8px;padding:2px 6px;margin-left:-6px}
+.cic{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px}
+/* chat */
+.msgs{left:24px;right:24px;top:196px;display:flex;flex-direction:column;gap:16px}
+.bub{max-width:450px;padding:18px 24px;border-radius:28px;font-size:29px;line-height:1.3;box-shadow:0 2px 6px rgba(0,0,0,.07)}
+.bub.in{background:#fff;align-self:flex-start;border-bottom-left-radius:8px}
+.bub.out{background:#CDE4FF;align-self:flex-end;border-bottom-right-radius:8px}
+.pdfic{width:70px;height:84px;border-radius:12px;background:#D84343;color:#fff;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;flex:none}
+/* share sheet */
+.app{width:120px;text-align:center;font-size:21px;color:#333}
+.app i{display:flex;width:104px;height:104px;margin:0 auto 10px;border-radius:28px;align-items:center;justify-content:center;font-size:48px;font-style:normal;overflow:hidden}
+/* analytics */
+.chips{left:30px;right:30px;top:196px;display:flex;gap:12px}
+.chips span{flex:1;text-align:center;padding:14px 0;border-radius:30px;background:#E0E6E5;font-size:26px;font-weight:600;color:#44504e}
+.chips span.on{background:#00695C;color:#fff}
+/* end card */
+#end{inset:0;background:linear-gradient(180deg,#00796B 0%,#004D40 100%);color:#fff;text-align:center}
+#end .name{font-size:130px;font-weight:800;letter-spacing:-3px}
+#end .ver{display:inline-block;margin:10px 60px 0;background:#FFCA28;color:#2b2100;font-weight:800;font-size:40px;padding:12px 34px;border-radius:40px}
+#end .tag{font-size:54px;font-weight:700;line-height:1.2;margin:70px 90px 0;letter-spacing:-.5px}
+#end .sub{font-size:36px;opacity:.85;margin:40px 110px 0;line-height:1.35}
+#end .store{margin:90px auto 0;display:inline-block;border:3px solid rgba(255,255,255,.8);border-radius:60px;padding:24px 52px;font-size:38px;font-weight:700}
+#end .dev{position:absolute;left:0;right:0;bottom:90px;font-size:30px;opacity:.75}
+/* landscape 1920x1080 */
+body.h,body.h html{width:1920px;height:1080px}
+body.h #stage{position:absolute;left:1000px;top:-322px;transform:scale(.75);transform-origin:0 0}
+#hbg{display:none}
+body.h #hbg{display:block;position:absolute;left:0;top:0;width:1920px;height:1080px}
+#hbg div{position:absolute;inset:0}
+body.h #cap{left:110px;right:auto;width:860px;top:0;bottom:0;height:1080px;display:flex;align-items:center;text-align:left}
+body.h #cap>div{font-size:76px}
+#brand{display:none;position:absolute;left:130px;bottom:70px;align-items:center;gap:18px;font-size:34px;font-weight:800;color:#12302c;background:rgba(255,255,255,.9);padding:12px 26px 12px 12px;border-radius:24px}
+#brand span{font-weight:600;color:#5d6866;font-size:28px}
+body.h #brand{display:flex}
+body.h #end{position:absolute;left:0;top:0;width:1920px;height:1080px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+body.h #end > div:first-child{margin-top:0 !important}
+body.h #end #logo{width:220px;height:220px;border-radius:50px}
+body.h #end .name{font-size:104px}
+body.h #end .ver{font-size:34px}
+body.h #end .tag{font-size:50px;margin:36px 200px 0}
+body.h #end .sub{font-size:32px;margin:20px 200px 0}
+body.h #end .store{margin:44px auto 0;font-size:34px;padding:20px 46px}
+body.h #end .dev{bottom:44px;font-size:26px}
+</style></head>
+<body>
+<div id="hbg"><div id="hb0" style="background:linear-gradient(180deg,#FFF1E0,#FFD7B0)"></div><div id="hb1" style="background:linear-gradient(180deg,#E8F1FB,#C5D8EE)"></div><div id="hb2" style="background:linear-gradient(180deg,#FFCC80,#F8BBD0)"></div><div id="hb3" style="background:linear-gradient(180deg,#2C3550,#1B2236)"></div></div>
+<div id="stage">
+
+  <!-- ===== backgrounds ===== -->
+  <svg id="bgR" class="scene" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <defs><linearGradient id="gR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1E0"/><stop offset="1" stop-color="#FFD7B0"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#FFE082" stop-opacity=".7"/><stop offset="1" stop-color="#FFE082" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1080" height="1920" fill="url(#gR)"/>
+    <rect y="1380" width="1080" height="540" fill="#E9B98C"/><rect y="1370" width="1080" height="16" fill="#D9A273"/>
+    <rect x="90" y="600" width="330" height="420" rx="18" fill="#6D4C41"/><rect x="108" y="618" width="294" height="384" rx="10" fill="#2E4A3F"/>
+    <text id="menuT" x="255" y="694" text-anchor="middle" font-size="46" font-weight="800" fill="#fff" font-family="Helvetica,Arial">MENÚ</text>
+    <g fill="#fff" opacity=".55"><rect x="140" y="740" width="170" height="12" rx="6"/><rect x="330" y="740" width="44" height="12" rx="6"/><rect x="140" y="800" width="140" height="12" rx="6"/><rect x="330" y="800" width="44" height="12" rx="6"/><rect x="140" y="860" width="190" height="12" rx="6"/><rect x="340" y="860" width="34" height="12" rx="6"/><rect x="140" y="920" width="120" height="12" rx="6"/><rect x="330" y="920" width="44" height="12" rx="6"/></g>
+    <rect x="640" y="580" width="340" height="440" rx="20" fill="#fff"/><rect x="660" y="600" width="300" height="400" rx="10" fill="#B3E5FC"/>
+    <g fill="#fff"><ellipse cx="740" cy="700" rx="60" ry="26"/><ellipse cx="790" cy="686" rx="44" ry="30"/><ellipse cx="880" cy="800" rx="50" ry="20"/></g>
+    <rect x="806" y="600" width="8" height="400" fill="#fff"/><rect x="660" y="796" width="300" height="8" fill="#fff"/>
+    <rect x="610" y="1010" width="400" height="22" rx="8" fill="#fff"/>
+    <rect x="690" y="940" width="70" height="70" rx="10" fill="#E07A5F"/><g fill="#66BB6A"><ellipse cx="700" cy="920" rx="22" ry="44" transform="rotate(-30 700 920)"/><ellipse cx="725" cy="905" rx="20" ry="50"/><ellipse cx="752" cy="922" rx="22" ry="44" transform="rotate(30 752 922)"/></g>
+    <circle cx="270" cy="560" r="170" fill="url(#glow)"/><circle cx="830" cy="520" r="150" fill="url(#glow)"/>
+    <line x1="270" y1="0" x2="270" y2="470" stroke="#6D4C41" stroke-width="5"/><path d="M196 528 Q270 430 344 528 Z" fill="#FFB300"/>
+    <line x1="830" y1="0" x2="830" y2="420" stroke="#6D4C41" stroke-width="5"/><path d="M766 470 Q830 386 894 470 Z" fill="#FFB300"/>
+  </svg>
+
+  <svg id="bgT" class="scene" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <defs><linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8F1FB"/><stop offset="1" stop-color="#C5D8EE"/></linearGradient>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#81D4FA"/><stop offset="1" stop-color="#E1F5FE"/></linearGradient>
+      <clipPath id="win"><rect x="60" y="580" width="280" height="350" rx="44"/><rect x="400" y="580" width="280" height="350" rx="44"/><rect x="740" y="580" width="280" height="350" rx="44"/></clipPath></defs>
+    <rect width="1080" height="1920" fill="url(#gT)"/>
+    <rect y="550" width="1080" height="410" fill="#9FB4CF"/>
+    <g clip-path="url(#win)">
+      <rect y="560" width="1080" height="380" fill="url(#sky)"/>
+      <g id="land"></g>
+    </g>
+    <rect y="460" width="1080" height="16" rx="8" fill="#90A4AE"/>
+    <g stroke="#78909C" stroke-width="8" fill="none"><line x1="200" y1="476" x2="200" y2="520"/><circle cx="200" cy="540" r="22"/><line x1="540" y1="476" x2="540" y2="520"/><circle cx="540" cy="540" r="22"/><line x1="880" y1="476" x2="880" y2="520"/><circle cx="880" cy="540" r="22"/></g>
+    <rect y="960" width="1080" height="960" fill="#B8C9DD"/>
+    <rect x="150" y="1180" width="780" height="800" rx="80" fill="#3949AB"/><rect x="300" y="1120" width="480" height="150" rx="50" fill="#5C6BC0"/>
+  </svg>
+
+  <svg id="bgS" class="scene" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <defs><linearGradient id="gS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB74D"/><stop offset=".5" stop-color="#FF9E80"/><stop offset="1" stop-color="#F8BBD0"/></linearGradient></defs>
+    <rect width="1080" height="1920" fill="url(#gS)"/>
+    <circle cx="800" cy="760" r="120" fill="#FFF3E0" opacity=".9"/>
+    <g id="bldg"></g>
+    <rect y="1480" width="1080" height="440" fill="#B0BEC5"/><rect y="1470" width="1080" height="18" fill="#90A4AE"/>
+    <rect x="70" y="1100" width="34" height="380" fill="#6D4C41"/><g fill="#43A047"><circle cx="87" cy="1050" r="110"/><circle cx="20" cy="1120" r="80"/><circle cx="160" cy="1110" r="85"/></g>
+  </svg>
+
+  <svg id="bgH" class="scene" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <defs><radialGradient id="lamp"><stop offset="0" stop-color="#FFE082" stop-opacity=".45"/><stop offset="1" stop-color="#FFE082" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1080" height="1920" fill="#2C3550"/>
+    <rect y="1600" width="1080" height="320" fill="#3E2C23"/>
+    <rect x="620" y="560" width="360" height="440" rx="18" fill="#5D6B8A"/><rect x="640" y="580" width="320" height="400" rx="10" fill="#1A237E"/>
+    <circle cx="880" cy="660" r="52" fill="#FFF59D"/><circle cx="902" cy="646" r="46" fill="#1A237E"/>
+    <g fill="#fff"><circle cx="690" cy="640" r="5"/><circle cx="760" cy="720" r="4"/><circle cx="700" cy="860" r="5"/><circle cx="900" cy="880" r="4"/><circle cx="820" cy="610" r="3"/><circle cx="930" cy="780" r="3"/></g>
+    <rect x="796" y="580" width="8" height="400" fill="#5D6B8A"/>
+    <circle cx="190" cy="700" r="330" fill="url(#lamp)"/>
+    <rect x="182" y="700" width="16" height="900" fill="#8D6E63"/><path d="M110 700 L270 700 L235 580 L145 580 Z" fill="#FFCC80"/>
+    <rect x="330" y="640" width="200" height="150" rx="8" fill="#8D6E63"/><rect x="344" y="654" width="172" height="122" fill="#80CBC4"/><path d="M344 776 L410 700 L460 750 L490 720 L516 776 Z" fill="#00897B"/>
+    <rect x="80" y="1240" width="920" height="700" rx="90" fill="#00897B"/>
+    <rect x="130" y="1300" width="260" height="220" rx="50" fill="#26A69A"/><rect x="690" y="1300" width="260" height="220" rx="50" fill="#26A69A"/>
+  </svg>
+
+  <!-- ===== character ===== -->
+  <svg id="char" class="abs" style="left:190px;top:1060px;overflow:visible" width="700" height="860" viewBox="0 0 700 860">
+    <g id="cbody">
+      <circle cx="350" cy="300" r="152" fill="#2b1d14"/>
+      <g fill="#2b1d14"><circle cx="240" cy="215" r="62"/><circle cx="300" cy="172" r="64"/><circle cx="380" cy="168" r="64"/><circle cx="450" cy="210" r="62"/><circle cx="212" cy="300" r="52"/><circle cx="488" cy="300" r="52"/></g>
+      <path d="M120 860 Q120 600 350 575 Q580 600 580 860 Z" fill="#EC407A"/>
+      <rect x="315" y="430" width="70" height="170" rx="30" fill="#B9774A"/>
+      <path d="M300 585 L350 650 L400 585" fill="none" stroke="#fff" stroke-width="16" stroke-linejoin="round"/>
+      <g id="chead">
+        <circle cx="232" cy="345" r="24" fill="#C68642"/><circle cx="468" cy="345" r="24" fill="#C68642"/>
+        <circle cx="350" cy="335" r="120" fill="#C68642"/>
+        <path d="M232 318 Q236 205 350 200 Q464 205 468 318 Q445 250 350 246 Q255 250 232 318 Z" fill="#2b1d14"/>
+        <g id="eyesO"><circle cx="305" cy="330" r="13" fill="#2a1d15"/><circle cx="395" cy="330" r="13" fill="#2a1d15"/><circle cx="309" cy="325" r="4" fill="#fff"/><circle cx="399" cy="325" r="4" fill="#fff"/></g>
+        <path id="eyesH" d="M288 334 Q305 314 322 334 M378 334 Q395 314 412 334" stroke="#2a1d15" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <path id="brows" d="M285 294 Q305 282 325 290 M375 290 Q395 282 415 294" stroke="#2b1d14" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <ellipse cx="280" cy="378" rx="24" ry="14" fill="#FF8A80" opacity=".55"/><ellipse cx="420" cy="378" rx="24" ry="14" fill="#FF8A80" opacity=".55"/>
+        <path d="M298 388 Q350 462 402 388 Q350 404 298 388 Z" fill="#5a1a14"/>
+        <path d="M306 392 Q350 404 394 392 L391 400 Q350 412 309 400 Z" fill="#fff"/>
+        <ellipse cx="350" cy="420" rx="22" ry="8" fill="#ff7b7b"/>
+      </g>
+      <path id="armL" fill="none" stroke="#EC407A" stroke-width="58" stroke-linecap="round"/>
+      <g id="sphone"><rect x="-50" y="-95" width="100" height="190" rx="18" fill="#263238"/><rect x="-42" y="-86" width="84" height="172" rx="12" fill="#4DB6AC"/></g>
+      <circle id="handL" r="30" fill="#C68642"/>
+      <path id="armR" fill="none" stroke="#EC407A" stroke-width="58" stroke-linecap="round"/>
+      <circle id="handR" r="30" fill="#C68642"/>
+    </g>
+  </svg>
+  <svg id="bulb" class="abs" style="left:660px;top:1000px" width="130" height="160" viewBox="0 0 130 160">
+    <circle cx="65" cy="62" r="46" fill="#FFCA28"/><rect x="45" y="102" width="40" height="32" rx="6" fill="#9aa5a3"/>
+    <path d="M65 0 v4 M10 22 l12 10 M120 22 l-12 10" stroke="#F9A825" stroke-width="8" stroke-linecap="round"/>
+  </svg>
+  <div id="sparks"></div>
+  <div id="notif" class="abs" style="left:420px;top:1300px;width:520px;background:#fff;border-radius:28px;padding:20px 26px;box-shadow:0 14px 34px rgba(0,0,0,.25);font-size:28px;line-height:1.3"></div>
+
+  <!-- ===== foregrounds ===== -->
+  <svg id="fgR" class="scene" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <rect x="-20" y="1740" width="1120" height="200" fill="#A1887F"/><rect x="-20" y="1740" width="1120" height="26" fill="#BCAAA4"/>
+    <ellipse cx="230" cy="1790" rx="150" ry="38" fill="#fff"/><ellipse cx="230" cy="1780" rx="84" ry="22" fill="#FFB74D"/><circle cx="200" cy="1772" r="14" fill="#66BB6A"/><circle cx="252" cy="1770" r="12" fill="#E57373"/>
+    <path d="M920 1690 L980 1690 L970 1800 L930 1800 Z" fill="#B3E5FC" opacity=".85"/>
+    <g id="rcpt" transform="translate(600 1752) rotate(-6)"><rect width="190" height="126" rx="6" fill="#fff"/>
+      <text id="rcptT" x="95" y="30" text-anchor="middle" font-size="19" font-weight="800" fill="#333" font-family="Menlo,monospace">RESTAURANTE</text>
+      <g fill="#ccc"><rect x="18" y="46" width="110" height="8" rx="4"/><rect x="140" y="46" width="34" height="8" rx="4"/><rect x="18" y="66" width="90" height="8" rx="4"/><rect x="140" y="66" width="34" height="8" rx="4"/></g>
+      <rect x="18" y="92" width="60" height="12" rx="4" fill="#888"/><rect x="118" y="92" width="56" height="12" rx="4" fill="#888"/></g>
+  </svg>
+  <svg id="fgH" class="scene" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <rect x="30" y="1500" width="220" height="440" rx="70" fill="#00796B"/><rect x="830" y="1500" width="220" height="440" rx="70" fill="#00796B"/>
+    <rect x="30" y="1780" width="1020" height="200" rx="40" fill="#00695C"/>
+  </svg>
+
+  <div id="dim" class="abs"></div>
+
+  <!-- ===== phone ===== -->
+  <div id="phone" class="abs"><div id="screen">
+    <div id="notch" class="abs"></div>
+
+    <!-- camera -->
+    <div id="cam" class="scr" style="background:#111">
+      <div class="abs" id="camT" style="left:0;right:0;top:92px;text-align:center;color:#FFCA28;font-size:26px;font-weight:700;letter-spacing:3px"></div>
+      <div id="camdoc" class="abs" style="left:98px;top:200px;width:400px;font-size:23px;transform:rotate(-3deg)"></div>
+      <div id="brk" class="abs" style="left:70px;top:170px;width:456px;height:800px">
+        <i class="abs" style="left:0;top:0;width:70px;height:70px;border-left:8px solid #FFCA28;border-top:8px solid #FFCA28;border-radius:14px 0 0 0"></i>
+        <i class="abs" style="right:0;top:0;width:70px;height:70px;border-right:8px solid #FFCA28;border-top:8px solid #FFCA28;border-radius:0 14px 0 0"></i>
+        <i class="abs" style="left:0;bottom:0;width:70px;height:70px;border-left:8px solid #FFCA28;border-bottom:8px solid #FFCA28;border-radius:0 0 0 14px"></i>
+        <i class="abs" style="right:0;bottom:0;width:70px;height:70px;border-right:8px solid #FFCA28;border-bottom:8px solid #FFCA28;border-radius:0 0 14px 0"></i>
+      </div>
+      <div id="shutter" class="abs" style="left:243px;top:1060px;width:110px;height:110px;border-radius:50%;border:8px solid #fff;background:rgba(255,255,255,.3)"></div>
+      <div id="flash" class="abs" style="inset:0;background:#fff"></div>
+    </div>
+
+    <!-- reading -->
+    <div id="read" class="scr">
+      <div class="appbar abs" id="readbar"></div>
+      <div id="readdoc" class="abs" style="left:113px;top:230px;width:370px;font-size:19px"></div>
+      <div id="scanline" class="abs" style="left:90px;width:416px;height:12px;border-radius:6px;background:linear-gradient(90deg,transparent,#1DE9B6,transparent);box-shadow:0 0 34px #1DE9B6"></div>
+      <div class="abs" id="readtxt" style="left:0;right:0;top:965px;text-align:center;font-size:33px;font-weight:700"></div>
+      <div class="prog abs" style="top:1034px"><b id="readprog"></b></div>
+      <div class="abs lbl" id="readsub" style="left:0;right:0;top:1080px;text-align:center"></div>
+    </div>
+
+    <!-- form -->
+    <div id="form" class="scr">
+      <div class="appbar abs" id="formbar"></div>
+      <div id="flds" class="abs" style="left:30px;right:30px;top:206px"></div>
+      <div id="finfo" class="abs" style="left:30px;right:30px;top:936px;background:#E3F2FD;color:#0D47A1;border-radius:16px;padding:16px 20px;font-size:23px;line-height:1.3;display:flex;gap:12px"><b>ⓘ</b><span id="finfot"></span></div>
+      <div id="fbtn" class="btn abs" style="top:1060px"></div>
+      <div id="toast" class="abs" style="left:30px;right:30px;top:1060px;height:100px;border-radius:18px;background:#263238;color:#fff;font-size:30px;font-weight:600;display:flex;align-items:center;gap:16px;padding:0 28px"><span style="width:48px;height:48px;border-radius:50%;background:#2E7D32;display:flex;align-items:center;justify-content:center;font-weight:800">✓</span><span id="toastt"></span></div>
+    </div>
+
+    <!-- bank -->
+    <div id="bank" class="scr" style="background:#F1F3F9">
+      <div class="abs" style="left:0;right:0;top:0;height:170px;background:#1F3A93;color:#fff;font-size:36px;font-weight:700;padding:96px 36px 0" id="bankbar"></div>
+      <div id="bcheck" class="abs" style="left:228px;top:226px;width:140px;height:140px;border-radius:50%;background:#2E7D32;color:#fff;font-size:84px;font-weight:800;display:flex;align-items:center;justify-content:center">✓</div>
+      <div id="bok" class="abs" style="left:0;right:0;top:392px;text-align:center;font-size:40px;font-weight:800"></div>
+      <div id="bamt" class="abs big" style="left:0;right:0;top:450px;text-align:center;color:#1F3A93"></div>
+      <div id="bcard" class="abs card" style="left:30px;right:30px;top:576px;font-size:27px"></div>
+      <div id="bshare" class="abs" style="left:36px;right:36px;top:960px;height:96px;border-radius:48px;border:3px solid #1F3A93;color:#1F3A93;font-size:31px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:14px"></div>
+    </div>
+
+    <!-- chat -->
+    <div id="chat" class="scr" style="background:#E9EEF3">
+      <div class="abs" style="left:0;right:0;top:0;height:170px;background:#fff;padding:92px 26px 0;display:flex;align-items:center;gap:18px;box-shadow:0 2px 8px rgba(0,0,0,.06)">
+        <span style="font-size:36px;color:#555">‹</span>
+        <span style="width:62px;height:62px;border-radius:50%;background:#7E57C2;color:#fff;font-weight:800;font-size:30px;display:flex;align-items:center;justify-content:center">A</span>
+        <div><div style="font-size:31px;font-weight:700">Ana</div><div class="lbl" style="font-size:21px" id="online"></div></div>
+      </div>
+      <div class="msgs abs" id="msgs"></div>
+      <div class="abs" style="left:20px;right:20px;bottom:30px;height:84px;display:flex;gap:14px;align-items:center">
+        <div style="flex:1;height:84px;border-radius:42px;background:#fff;font-size:27px;color:#999;display:flex;align-items:center;padding:0 30px" id="chatin"></div>
+        <div style="width:84px;height:84px;border-radius:50%;background:#1E88E5;color:#fff;font-size:34px;display:flex;align-items:center;justify-content:center">➤</div>
+      </div>
+    </div>
+
+    <!-- share sheet -->
+    <div id="sheet" class="abs" style="left:0;top:0;width:596px;height:1256px">
+      <div id="sheetdim" class="abs" style="inset:0;background:rgba(0,0,0,.4)"></div>
+      <div id="sheetbox" class="abs" style="left:0;right:0;bottom:0;height:470px;background:#fff;border-radius:40px 40px 0 0;padding:24px 30px">
+        <div style="width:80px;height:8px;border-radius:4px;background:#ccc;margin:0 auto 26px"></div>
+        <div style="display:flex;align-items:center;gap:18px"><div class="pdfic" style="width:58px;height:70px;font-size:19px">PDF</div><div><div style="font-size:28px;font-weight:700" id="sheetfile"></div><div class="lbl" style="font-size:22px" id="sheetsub"></div></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:42px" id="apps"></div>
+      </div>
+    </div>
+
+    <!-- analytics -->
+    <div id="ana" class="scr">
+      <div class="appbar abs" id="anabar"></div>
+      <div class="chips abs" id="chips"></div>
+      <div class="abs card" id="a1" style="left:30px;right:30px;top:290px">
+        <div class="lbl" id="a1l"></div><div class="big" id="atot" style="color:#C62828;margin-top:4px"></div><div class="lbl" id="a1s" style="margin-top:4px;font-weight:500"></div>
+      </div>
+      <div class="abs card" id="a2" style="left:30px;right:30px;top:520px;height:300px">
+        <div class="lbl" id="a2l"></div>
+        <div id="bars" class="abs" style="left:28px;right:28px;top:70px;height:170px;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2px solid #e3e8e7"></div>
+        <div id="barlbl" class="abs" style="left:28px;right:28px;top:248px;height:30px;font-size:20px;color:#7c8785"></div>
+      </div>
+      <div class="abs card" id="a3" style="left:30px;right:30px;top:846px;height:370px">
+        <div class="lbl" id="a3l"></div>
+        <svg id="donut" class="abs" style="left:14px;top:96px" width="220" height="220" viewBox="0 0 250 250"></svg>
+        <div id="legend" class="abs" style="left:250px;top:100px;right:10px;padding:6px 8px"></div>
+      </div>
+    </div>
+
+    <div id="tap" class="tap abs"></div>
+  </div></div>
+
+  <div id="pill" class="abs"><span id="pillt"></span></div>
+
+  <!-- END card -->
+  <div id="end" class="abs">
+    <div style="margin-top:360px"><svg id="logo" width="300" height="300" viewBox="0 0 456 456" style="border-radius:68px;box-shadow:0 30px 70px rgba(0,0,0,.35)"></svg></div>
+    <div class="name">piRadar</div>
+    <div class="ver" id="ever"></div>
+    <div class="tag" id="etag"></div>
+    <div class="sub" id="esub"></div>
+    <div class="store" id="estore"></div>
+    <div class="dev">Belvicto · belvicto.com</div>
+  </div>
+
+  <div id="cap" class="cap abs"></div>
+</div>
+
+<div id="brand"><svg width="64" height="64" viewBox="0 0 456 456" style="border-radius:14px"><rect width="456" height="456" fill="#00695C"/><circle cx="228" cy="228" r="140" fill="none" stroke="#fff" stroke-width="16"/><circle cx="228" cy="228" r="80" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="12"/><line x1="228" y1="228" x2="349" y2="158" stroke="#fff" stroke-width="14" stroke-linecap="round"/><circle cx="288" cy="142" r="22" fill="#FFCA28"/></svg>piRadar <span id="brandv"></span></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const H = Q.get('fmt') === 'h', EN = Q.get('lang') === 'en';
+if (H) { document.body.classList.add('h'); document.body.appendChild(document.getElementById('cap')); document.body.appendChild(document.getElementById('end')); }
+const P = (es, en) => EN ? en : es;
+const $ = id => document.getElementById(id);
+const clamp = (x, a=0, b=1) => Math.min(b, Math.max(a, x));
+const easeOut = x => 1 - Math.pow(1 - x, 3);
+const easeIO = x => x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3)/2;
+const back = x => { const c=1.70158, c3=c+1; return 1 + c3*Math.pow(x-1,3) + c*Math.pow(x-1,2); };
+const seg = (t, a, b, e=easeOut) => e(clamp((t - a) / (b - a)));
+const lerp = (a, b, p) => a + (b - a) * p;
+const show = (el, o, tr='') => { el.style.opacity = o; el.style.transform = tr; el.style.visibility = o <= 0.001 ? 'hidden' : 'visible'; };
+const win = (t, a, b, f=.2) => seg(t, a, a + f, x=>x) * (1 - seg(t, b - f, b, x=>x));   // opacity of a time window
+const wins = (t, list, f) => Math.max(0, ...list.map(([a, b]) => win(t, a, b, f)));
+// money in minor units: COP (es) or cents (en)
+const money = n => EN ? '$' + (n/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '$ ' + Math.round(n).toLocaleString('es-CO').replace(/,/g,'.');
+const num = n => EN ? (n/100).toLocaleString('en-US',{minimumFractionDigits:2}) : Math.round(n).toLocaleString('es-CO').replace(/,/g,'.');
+
+// ---------------- data ----------------
+const AMT = { R: P(86500, 3850), T: P(129900, 5990), C: P(95000, 4500) };
+const CAT = {
+  R: ['🍽️', '#FB8C00', P('Restaurantes', 'Restaurants')],
+  T: ['👕', '#00897B', P('Ropa', 'Clothing')],
+  C: ['🧾', '#8E24AA', P('Servicios públicos', 'Utilities')],
+};
+const FORM = {
+  R: [money(AMT.R), CAT.R, P('Hoy · 1:15 p. m.', 'Today · 1:15 PM'), P('Tarjeta crédito', 'Credit card'), P('Restaurante', 'Restaurant'), ''],
+  T: [money(AMT.T), CAT.T, P('Hoy · 4:28 p. m.', 'Today · 4:28 PM'), P('Cuenta bancaria', 'Bank account'), P('Tienda online', 'Online store'), P('Compra en línea', 'Online purchase')],
+  C: [money(AMT.C), CAT.C, P('Hoy · 6:07 p. m.', 'Today · 6:07 PM'), P('Cuenta bancaria', 'Bank account'), P('Internet hogar', 'Home internet'), P('Internet de diciembre', 'December internet')],
+};
+const LABELS = P(['Monto', 'Categoría', 'Fecha y hora', 'Medio de pago', 'Comercio (opcional)', 'Descripción (opcional)'],
+                 ['Amount', 'Category', 'Date and time', 'Payment method', 'Merchant (optional)', 'Description (optional)']);
+
+// paper documents
+const DOC = {
+  R: `<div class="doc mono"><div class="h">RESTAURANTE</div><div class="s">${P('Factura de venta', 'Sales receipt')}</div>
+      <div class="r"><span>${P('Menú ejecutivo x2', 'Lunch special x2')}</span><span>${num(P(64000, 2800))}</span></div>
+      <div class="r"><span>${P('Jugos naturales x2', 'Fresh juice x2')}</span><span>${num(P(15000, 700))}</span></div>
+      <div class="r"><span>${P('Postre', 'Dessert')}</span><span>${num(P(7500, 350))}</span></div>
+      <div class="t"><span>TOTAL</span><span>${money(AMT.R)}</span></div>
+      <div class="r" style="margin-top:.4em"><span>${P('Tarjeta crédito', 'Credit card')}</span><span>${num(AMT.R)}</span></div>
+      <div class="f">${P('¡Gracias por su visita!', 'Thank you for your visit!')}</div></div>`,
+  T: `<div class="doc" style="position:relative"><span class="pdfb">PDF</span><div class="h" style="color:#1F3A93">🏦 ${P('TU BANCO', 'YOUR BANK')}</div><div class="s">${P('Comprobante de pago', 'Payment receipt')}</div>
+      <div class="r"><span>${P('Pagado a', 'Paid to')}</span><b>${P('Tienda online', 'Online store')}</b></div>
+      <div class="r"><span>${P('Valor pagado', 'Amount paid')}</span><b>${money(AMT.T)}</b></div>
+      <div class="r"><span>${P('Fecha', 'Date')}</span><span>${P('Hoy, 4:28 p. m.', 'Today, 4:28 PM')}</span></div>
+      <div class="r"><span>${P('Motivo', 'Reason')}</span><span>${P('Compra en línea', 'Online purchase')}</span></div>
+      <div class="r"><span>${P('Referencia', 'Reference')}</span><span>48213977</span></div>
+      <div class="f">${P('Transacción exitosa', 'Successful transaction')}</div></div>`,
+  C: `<div class="doc" style="position:relative"><span class="pdfb">PDF</span><div class="h" style="color:#8E24AA">${P('SERVICIO DE INTERNET', 'INTERNET SERVICE')}</div><div class="s">${P('Cuenta de cobro · diciembre', 'December statement')}</div>
+      <div class="r"><span>${P('Plan hogar 300 Mb', 'Home plan 300 Mb')}</span><span>${num(P(89000, 4200))}</span></div>
+      <div class="r"><span>${P('Alquiler de equipo', 'Equipment rental')}</span><span>${num(P(6000, 300))}</span></div>
+      <div class="t"><span>${P('TOTAL A PAGAR', 'AMOUNT DUE')}</span><span>${money(AMT.C)}</span></div>
+      <div class="f">${P('Pague antes del 10 de diciembre', 'Pay by December 10')}</div></div>`,
+};
+$('camdoc').innerHTML = DOC.R;
+$('camT').textContent = P('FOTO', 'PHOTO');
+$('menuT').textContent = P('MENÚ', 'MENU');
+
+// form fields
+$('flds').innerHTML = LABELS.map((l, i) => `<div class="fld"${i === 0 ? ' style="height:108px"' : ''}><label>${l}</label><span class="v" id="fv${i}"></span></div>`).join('');
+$('formbar').textContent = P('Nuevo movimiento', 'New transaction');
+$('finfot').textContent = P('Valores leídos del recibo: revísalos antes de guardar.', 'Values read from the receipt: review them before saving.');
+$('fbtn').textContent = P('Guardar', 'Save');
+$('toastt').textContent = P('Movimiento guardado', 'Transaction saved');
+let formKey = '';
+function setForm(k) {
+  if (formKey === k) return; formKey = k;
+  FORM[k].forEach((v, i) => {
+    const el = $('fv' + i);
+    if (i === 0) el.innerHTML = `<span style="font-size:46px;font-weight:800;color:#C62828">${v}</span>`;
+    else if (i === 1) el.innerHTML = `<span class="cic" style="background:${v[1]}">${v[0]}</span>${v[2]}`;
+    else el.textContent = v;
+  });
+}
+
+// reading screen
+$('readbar').textContent = P('Escanear', 'Scan');
+$('readsub').textContent = P('Se lee en tu teléfono, sin internet', 'Read on your phone, no internet needed');
+let readKey = '';
+function setRead(k) {
+  if (readKey === k) return; readKey = k;
+  $('readdoc').innerHTML = DOC[k];
+  $('readtxt').textContent = k === 'R' ? P('Leyendo el recibo…', 'Reading the receipt…') : P('Leyendo el PDF…', 'Reading the PDF…');
+}
+
+// bank
+$('bankbar').textContent = '🏦  ' + P('Tu banco', 'Your bank');
+$('bok').textContent = P('¡Pago exitoso!', 'Payment successful!');
+$('bshare').innerHTML = `<span style="font-size:36px">⤴</span>${P('Compartir comprobante', 'Share receipt')}`;
+let bankKey = '';
+function setBank(k) {
+  if (bankKey === k) return; bankKey = k;
+  const rows = k === 'T'
+    ? [[P('Pagado a', 'Paid to'), P('Tienda online', 'Online store')], [P('Fecha', 'Date'), P('Hoy, 4:28 p. m.', 'Today, 4:28 PM')], [P('Motivo', 'Reason'), P('Compra en línea', 'Online purchase')], [P('Referencia', 'Reference'), '48213977']]
+    : [[P('Pagado a', 'Paid to'), P('Internet hogar', 'Home internet')], [P('Fecha', 'Date'), P('Hoy, 6:08 p. m.', 'Today, 6:08 PM')], [P('Motivo', 'Reason'), P('Internet de diciembre', 'December internet')], [P('Referencia', 'Reference'), '48215102']];
+  $('bcard').innerHTML = rows.map((r, i) => `<div style="display:flex;justify-content:space-between;padding:14px 0;${i < 3 ? 'border-bottom:1px solid #edf0ef' : ''}"><span style="color:#5d6866">${r[0]}</span><b>${r[1]}</b></div>`).join('');
+  $('bshare').style.display = k === 'T' ? 'flex' : 'none';
+}
+
+// share sheet
+const pirIcon = `<svg width="104" height="104" viewBox="0 0 456 456"><rect width="456" height="456" fill="#00695C"/><circle cx="228" cy="228" r="140" fill="none" stroke="#fff" stroke-width="18"/><circle cx="228" cy="228" r="80" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="14"/><line x1="228" y1="228" x2="349" y2="158" stroke="#fff" stroke-width="16" stroke-linecap="round"/><circle cx="288" cy="142" r="24" fill="#FFCA28"/></svg>`;
+$('apps').innerHTML = [['💬', '#90A4AE', P('Mensajes', 'Messages')], ['✉️', '#B0BEC5', P('Correo', 'Mail')], ['📁', '#CFD8DC', P('Archivos', 'Files')]]
+  .map(a => `<div class="app"><i style="background:${a[1]}">${a[0]}</i>${a[2]}</div>`).join('') + `<div class="app"><i>${pirIcon}</i><b>piRadar</b></div>`;
+let sheetKey = '';
+function setSheet(k) {
+  if (sheetKey === k) return; sheetKey = k;
+  $('sheetfile').textContent = k === 'T' ? P('comprobante.pdf', 'receipt.pdf') : P('cuenta-internet.pdf', 'internet-bill.pdf');
+  $('sheetsub').textContent = P('PDF · 1 página', 'PDF · 1 page');
+}
+
+// chat
+$('online').textContent = P('en línea', 'online');
+$('chatin').textContent = P('Mensaje', 'Message');
+$('msgs').innerHTML = `
+  <div class="bub in" id="m0">${P('¡Hola! 👋 Te paso la cuenta del internet de este mes', 'Hi! 👋 Here’s this month’s internet bill')}</div>
+  <div class="bub in" id="m1" style="display:flex;gap:18px;align-items:center"><div class="pdfic">PDF</div><div><b style="font-size:27px">${P('cuenta-internet.pdf', 'internet-bill.pdf')}</b><div class="lbl" style="font-size:21px;margin-top:4px">${P('1 página · 84 KB', '1 page · 84 KB')}</div></div></div>
+  <div class="bub in" id="m2">${P('¿La pagas tú? 🙏', 'Can you pay it? 🙏')}</div>
+  <div class="bub out" id="m3">${P('¡Claro! Ya la pago 😄', 'Sure! Paying it now 😄')}</div>
+  <div class="bub out" id="m4">${P('¡Listo, pagada! ✅', 'Done, paid! ✅')}</div>`;
+$('notif').innerHTML = `<div style="display:flex;gap:16px;align-items:center"><span style="width:54px;height:54px;border-radius:50%;background:#7E57C2;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none">A</span><div><b>Ana</b><div style="color:#555;font-size:25px">${P('Te paso la cuenta del internet…', 'Here’s this month’s internet bill…')}</div></div></div>`;
+
+// analytics
+$('anabar').textContent = P('Análisis', 'Analytics');
+$('chips').innerHTML = P(['Día', 'Semana', 'Mes', 'Año'], ['Day', 'Week', 'Month', 'Year']).map((c, i) => `<span class="${i === 0 ? 'on' : ''}">${c}</span>`).join('');
+$('a1l').textContent = P('Gastos de hoy', 'Spent today');
+$('a1s').textContent = P('3 movimientos', '3 transactions');
+$('a2l').textContent = P('Por hora', 'By hour');
+$('a3l').textContent = P('Por categoría', 'By category');
+const TOTAL = AMT.R + AMT.T + AMT.C;
+const hours = []; for (let h = 7; h <= 22; h++) hours.push(h);
+const atHour = { 13: 'R', 16: 'T', 18: 'C' };
+const maxA = Math.max(AMT.R, AMT.T, AMT.C);
+$('bars').innerHTML = hours.map(h => `<div style="width:20px;height:100%;display:flex;align-items:flex-end"><b id="bar${h}" style="display:block;width:100%;border-radius:6px 6px 0 0;background:${atHour[h] ? CAT[atHour[h]][1] : '#e3e8e7'};height:${atHour[h] ? 0 : 3}px"></b></div>`).join('');
+const hlabel = h => EN ? (h === 12 ? '12 PM' : h > 12 ? (h - 12) + ' PM' : h + ' AM') : h + ' h';
+$('barlbl').innerHTML = [8, 12, 16, 20].map(h => `<span class="abs" style="left:${(hours.indexOf(h) + .5) / hours.length * 100}%;transform:translateX(-50%);white-space:nowrap">${hlabel(h)}</span>`).join('');
+// shares by largest remainder so they add up to 100
+const order = ['T', 'C', 'R'];
+const raw = order.map(k => AMT[k] / TOTAL * 100), pct = raw.map(Math.floor);
+raw.map((r, i) => [r - pct[i], i]).sort((a, b) => b[0] - a[0]).slice(0, 100 - pct.reduce((a, b) => a + b, 0)).forEach(([, i]) => pct[i]++);
+const DC = 2 * Math.PI * 88;
+$('donut').innerHTML = `<circle cx="125" cy="125" r="88" fill="none" stroke="#edf0ef" stroke-width="40"/>` +
+  order.map((k, i) => `<circle id="sl${i}" cx="125" cy="125" r="88" fill="none" stroke="${CAT[k][1]}" stroke-width="40" transform="rotate(-90 125 125)"/>`).join('');
+$('legend').innerHTML = order.map((k, i) => `<div id="lg${i}" style="margin-bottom:18px"><div style="display:flex;align-items:center;gap:12px;font-size:24px;white-space:nowrap"><i style="width:22px;height:22px;border-radius:6px;background:${CAT[k][1]};display:block;flex:none"></i><span>${CAT[k][2]}</span></div><div style="margin-left:34px;font-size:22px;color:#7c8785"><b style="color:#1d2327">${pct[i]} %</b> · ${money(AMT[k])}</div></div>`).join('');
+
+// train landscape (two copies for a seamless loop)
+const landCopy = x => `<g transform="translate(${x} 0)">
+  <ellipse cx="140" cy="960" rx="260" ry="150" fill="#A5D6A7"/><ellipse cx="560" cy="990" rx="330" ry="170" fill="#81C784"/><ellipse cx="960" cy="960" rx="250" ry="150" fill="#A5D6A7"/>
+  <g fill="#43A047"><circle cx="250" cy="820" r="38"/><circle cx="690" cy="840" r="44"/><circle cx="900" cy="810" r="34"/></g>
+  <g fill="#6D4C41"><rect x="246" y="850" width="8" height="40"/><rect x="686" y="876" width="8" height="40"/><rect x="896" y="836" width="8" height="40"/></g>
+  <rect x="420" y="660" width="10" height="300" fill="#78909C"/><rect x="980" y="660" width="10" height="300" fill="#78909C"/>
+  <path d="M0 690 Q215 720 425 690 Q700 720 985 690 Q1030 694 1080 690" stroke="#546E7A" stroke-width="3" fill="none"/></g>`;
+$('land').innerHTML = landCopy(0) + landCopy(1080);
+// street buildings
+$('bldg').innerHTML = [[0,980,190,'#9575CD'],[170,880,180,'#7E57C2'],[340,1040,160,'#B39DDB'],[480,920,200,'#7E57C2'],[660,1000,170,'#9575CD'],[820,860,260,'#673AB7']]
+  .map(([x, y, w, c]) => { let s = `<rect x="${x}" y="${y}" width="${w}" height="${1480 - y}" fill="${c}"/>`;
+    for (let yy = y + 40; yy < 1440; yy += 80) for (let xx = x + 26; xx < x + w - 30; xx += 56) s += `<rect x="${xx}" y="${yy}" width="26" height="36" rx="4" fill="#FFE082" opacity="${((xx * 7 + yy * 3) % 5) < 3 ? .9 : .25}"/>`;
+    return s; }).join('');
+// sparkles for the ending
+$('sparks').innerHTML = [[250,1120],[830,1140],[180,1360],[900,1380],[320,1000],[760,980]].map(([x, y], i) => `<div class="abs" id="sp${i}" style="left:${x}px;top:${y}px;font-size:56px">${['✨','💚','✨','⭐','💛','✨'][i]}</div>`).join('');
+
+// end card
+$('logo').innerHTML = `<defs><linearGradient id="bgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00897B"/><stop offset="1" stop-color="#00594C"/></linearGradient>
+<linearGradient id="sw" x1="228" y1="228" x2="300" y2="110" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFCA28" stop-opacity="0.05"/><stop offset="1" stop-color="#FFCA28" stop-opacity="0.55"/></linearGradient></defs>
+<rect width="456" height="456" fill="url(#bgg)"/><g id="sweepg"><path d="M228 228 L228 88 A140 140 0 0 1 349.24 158 Z" fill="url(#sw)"/><line x1="228" y1="228" x2="349.24" y2="158" stroke="#fff" stroke-width="10" stroke-linecap="round"/></g>
+<circle cx="228" cy="228" r="140" fill="none" stroke="#fff" stroke-width="12"/><circle cx="228" cy="228" r="93" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="9"/><circle cx="228" cy="228" r="46" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="7"/>
+<circle id="blip" cx="288" cy="142" r="17" fill="#FFCA28"/><circle cx="228" cy="228" r="12" fill="#fff"/>`;
+$('brandv').textContent = P('versión 1.6', 'version 1.6');
+$('ever').textContent = P('Nuevo en la versión 1.6: comprobantes en PDF', 'New in version 1.6: PDF receipts');
+$('etag').textContent = P('Fotos, PDF y capturas: tus gastos en segundos', 'Photos, PDFs and screenshots: your spending in seconds');
+$('esub').textContent = P('Todo en tu teléfono, sin nube', 'Everything stays on your phone, no cloud');
+$('estore').textContent = P('Descárgala en tu tienda de apps', 'Get it on your app store');
+
+// ---------------- timeline ----------------
+const caps = [
+  [0.0, 2.4, P('Un día con <em>piRadar</em>', 'A day with <em>piRadar</em>')],
+  [2.4, 6.3, P('¿Almuerzo? <em>Foto al recibo</em>', 'Lunch? <em>Snap the receipt</em>')],
+  [6.3, 10.3, P('piRadar lo <span class="hl">lee por ti</span>', 'piRadar <span class="hl">reads it for you</span>')],
+  [10.6, 14.0, P('¿Pagaste desde <em>tu banco</em>?', 'Paid from <em>your bank</em>?')],
+  [14.0, 19.9, P('<em>Comparte</em> el comprobante con piRadar', '<em>Share</em> the receipt with piRadar')],
+  [20.3, 24.0, P('¿Te mandaron una <em>cuenta</em> por chat?', 'Got a <em>bill</em> in a chat?')],
+  [24.0, 27.7, P('Regístrala en <span class="hl">segundos</span>', 'Log it in <span class="hl">seconds</span>')],
+  [27.7, 30.9, P('…y págala sin estrés', '…and pay it, stress-free')],
+  [31.2, 34.3, P('Al final del día…', 'At the end of the day…')],
+  [34.3, 38.3, P('…sabes <span class="hl">en qué se fue</span> tu dinero', '…you see <span class="hl">where your money went</span>')],
+];
+const pills = [[2.4, '☀️', P('1:15 p. m.', '1:15 PM')], [10.7, '🚆', P('4:28 p. m.', '4:28 PM')], [20.4, '🌇', P('6:05 p. m.', '6:05 PM')], [31.4, '🌙', P('9:30 p. m.', '9:30 PM')]];
+const scenes = [['bgR', 0, 10.6], ['bgT', 10.3, 20.3], ['bgS', 20.0, 31.3], ['bgH', 31.0, 99]];
+const zooms = [[3.2, 3.9, 9.6, 10.2], [11.0, 11.7, 18.9, 19.5], [21.2, 21.9, 30.2, 30.8], [32.0, 32.7, 37.4, 38.0]];
+const taps = [[4.3, 298, 1115], [8.3, 298, 1110], [13.4, 298, 1008], [14.6, 506, 1030], [17.8, 298, 1110], [23.3, 240, 420], [24.3, 506, 1030], [26.9, 298, 1110]];
+const saves = { R: 8.3, T: 17.8, C: 26.9 };
+const fills = { R: 6.5, T: 16.4, C: 25.7 };
+// character poses (local coordinates of the character svg)
+const POSES = {
+  wave:  { ph: [330, 700], r: [600, 400], rot: -6 },
+  photo: { ph: [420, 600], r: null, rot: 0 },
+  hold:  { ph: [350, 640], r: null, rot: 0 },
+  cheer: { ph: [170, 330], r: [540, 320], rot: -15 },
+  relax: { ph: [370, 660], r: null, rot: 4 },
+};
+const KEYS = [[0, 'wave'], [2.3, 'wave'], [2.9, 'photo'], [9.7, 'photo'], [10.1, 'cheer'], [10.9, 'cheer'], [11.2, 'hold'], [18.9, 'hold'], [19.2, 'cheer'], [19.9, 'cheer'], [20.3, 'hold'],
+  [30.3, 'hold'], [30.6, 'cheer'], [31.3, 'cheer'], [31.7, 'relax'], [37.5, 'relax'], [37.9, 'cheer'], [60, 'cheer']];
+const handR = p => p.r || [p.ph[0] + 50, p.ph[1] + 60];
+function poseAt(t) {
+  let i = 0; while (i < KEYS.length - 2 && t >= KEYS[i + 1][0]) i++;
+  const [t0, a] = KEYS[i], [t1, b] = KEYS[i + 1], k = easeIO(clamp((t - t0) / (t1 - t0)));
+  const A = POSES[a], B = POSES[b], rA = handR(A), rB = handR(B);
+  const w = n => (a === n ? 1 - k : 0) + (b === n ? k : 0);
+  return { ph: [lerp(A.ph[0], B.ph[0], k), lerp(A.ph[1], B.ph[1], k)], r: [lerp(rA[0], rB[0], k), lerp(rA[1], rB[1], k)], rot: lerp(A.rot, B.rot, k), wave: w('wave'), cheer: w('cheer') };
+}
+function arm(S, E, side) {
+  const dx = E[0] - S[0], dy = E[1] - S[1], L = Math.hypot(dx, dy) || 1, k = Math.max(0, 300 - L) * .55 + 18;
+  return `M${S[0]} ${S[1]} Q${(S[0] + E[0]) / 2 - dy / L * k * side} ${(S[1] + E[1]) / 2 + dx / L * k * side} ${E[0]} ${E[1]}`;
+}
+
+window.DURATION = 43;
+window.seek = function (t) {
+  // captions
+  const ci = caps.findIndex(c => t >= c[0] && t < c[1]), cap = $('cap');
+  if (ci >= 0) {
+    const [a, b, txt] = caps[ci];
+    if (cap.dataset.i != ci) { cap.innerHTML = '<div>' + txt + '</div>'; cap.dataset.i = ci; }
+    show(cap, Math.min(seg(t, a, a + .35), 1 - seg(t, b - .25, b, x => x)), `translateY(${(1 - seg(t, a, a + .45)) * 40}px)`);
+  } else show(cap, 0);
+  // time pill
+  let pi = -1; pills.forEach((p, i) => { if (t >= p[0]) pi = i; });
+  if (pi >= 0 && t < 38.2) {
+    $('pillt').textContent = pills[pi][1] + '  ' + pills[pi][2];
+    const k = seg(t, pills[pi][0], pills[pi][0] + .4, back);
+    const out = pi < pills.length - 1 ? seg(t, pills[pi + 1][0] - .3, pills[pi + 1][0], x => x) : seg(t, 37.9, 38.2, x => x);
+    show($('pill'), clamp(k) * (1 - out), `scale(${.7 + .3 * k})`);
+  } else show($('pill'), 0);
+
+  // scenes
+  scenes.forEach(([id, a, b], i) => { const o = a === 0 ? 1 - seg(t, b - .6, b, x => x) : win(t, a, b, .6); show($(id), o); show($('hb' + i), o); });
+  show($('fgR'), 1 - seg(t, 10.0, 10.6, x => x)); show($('fgH'), seg(t, 31.0, 31.6, x => x));
+  $('land').setAttribute('transform', `translate(${-((t * 380) % 1080)} 0)`);
+  // receipt highlight on the table while taking the photo
+  $('rcpt').setAttribute('transform', `translate(600 ${1752 - 14 * seg(t, 2.5, 3.0) * (1 - seg(t, 3.4, 3.8))}) rotate(-6)`);
+  $('rcptT').textContent = 'RESTAURANTE';
+
+  // character
+  const p = poseAt(t);
+  const bob = Math.sin(t * 2.6) * 6, jump = -Math.abs(Math.sin(t * 8)) * 36 * p.cheer, sway = t > 10.6 && t < 20.2 ? Math.sin(t * 5) * 3 : 0;
+  $('cbody').setAttribute('transform', `translate(${sway} ${bob + jump})`);
+  const r = [p.r[0] + Math.sin(t * 11) * 36 * p.wave, p.r[1] + Math.cos(t * 11) * 10 * p.wave];
+  const l = [p.ph[0] - 40, p.ph[1] + 70];
+  $('armL').setAttribute('d', arm([215, 640], l, 1)); $('handL').setAttribute('cx', l[0]); $('handL').setAttribute('cy', l[1]);
+  $('armR').setAttribute('d', arm([485, 640], r, -1)); $('handR').setAttribute('cx', r[0]); $('handR').setAttribute('cy', r[1]);
+  $('chead').setAttribute('transform', `rotate(${Math.sin(t * 1.9) * 4 + p.cheer * Math.sin(t * 8) * 4} 350 450)`);
+  const happyEyes = p.cheer > .5 || (t % 3.7) < .14;   // cheering or blinking
+  $('eyesO').style.display = happyEyes ? 'none' : ''; $('eyesH').style.display = happyEyes ? '' : 'none';
+
+  // phone zoom from the hand
+  let z = 0; zooms.forEach(([a, b, c, d]) => { z = Math.max(z, seg(t, a, b, easeIO) * (1 - seg(t, c, d, easeIO))); });
+  const sx = 190 + p.ph[0] + sway, sy = 1060 + p.ph[1] + bob + jump;
+  $('sphone').setAttribute('transform', `translate(${p.ph[0]} ${p.ph[1]}) rotate(${p.rot})`);
+  $('sphone').style.opacity = z > .02 ? 0 : 1;
+  show($('phone'), z > .01 ? 1 : 0, `translate(${(sx - 540) * (1 - z)}px,${(sy - 1190) * (1 - z)}px) scale(${lerp(.155, 1, z)}) rotate(${p.rot * (1 - z)}deg)`);
+  show($('dim'), z * .25);
+
+  // ---- screens ----
+  show($('cam'), wins(t, [[3.0, 5.0]]));
+  show($('flash'), seg(t, 4.5, 4.6, x => x) * (1 - seg(t, 4.6, 5.0, x => x)));
+  $('shutter').style.transform = `scale(${1 - .15 * seg(t, 4.35, 4.45) + .15 * seg(t, 4.45, 4.6)})`;
+  const focus = seg(t, 3.6, 4.2, back); $('brk').style.transform = `scale(${1.12 - .12 * focus})`; $('brk').style.opacity = clamp(focus * 2);
+
+  const readW = [['R', 4.9, 6.5], ['T', 14.95, 16.4], ['C', 24.55, 25.75]], rw = readW.find(w => t >= w[1] - .3 && t < w[2] + .3) || readW[0];
+  setRead(rw[0]);
+  show($('read'), win(t, rw[1], rw[2]));
+  const rp = clamp((t - rw[1]) / (rw[2] - rw[1] - .1));
+  $('readprog').style.width = easeIO(rp) * 100 + '%';
+  $('scanline').style.top = (240 + Math.abs(Math.sin(rp * Math.PI * 1.5)) * 520) + 'px';
+
+  const formW = [['R', 6.4, 10.3], ['T', 16.3, 19.6], ['C', 25.65, 27.95]], fw = formW.find(w => t >= w[1] - .3 && t < w[2] + .3) || formW[0];
+  setForm(fw[0]);
+  show($('form'), win(t, fw[1], fw[2]));
+  const f0 = fills[fw[0]], sv = saves[fw[0]];
+  for (let i = 0; i < 6; i++) {
+    const k = seg(t, f0 + i * .22, f0 + i * .22 + .3), el = $('fv' + i);
+    show(el, k, `translateX(${(1 - k) * 30}px)`);
+    el.style.background = `rgba(255,202,40,${.55 * (1 - seg(t, f0 + i * .22 + .3, f0 + i * .22 + 1.2, x => x))})`;
+  }
+  show($('finfo'), seg(t, f0 + 1.2, f0 + 1.5));
+  show($('fbtn'), seg(t, f0 + 1.3, f0 + 1.6) * (1 - seg(t, sv + .2, sv + .3, x => x)), `scale(${1 - .05 * seg(t, sv - .05, sv + .1)})`);
+  const toastOut = fw[0] === 'C' ? 27.8 : sv + 1.6;
+  show($('toast'), seg(t, sv + .25, sv + .5, back) * (1 - seg(t, toastOut, toastOut + .2, x => x)), `translateY(${(1 - seg(t, sv + .25, sv + .5)) * 60}px)`);
+
+  const bankW = [['T', 10.9, 15.1], ['C', 27.8, 29.3]], bw = bankW.find(w => t >= w[1] - .3 && t < w[2] + .3) || bankW[0];
+  setBank(bw[0]);
+  show($('bank'), win(t, bw[1], bw[2]));
+  const b0 = bw[0] === 'T' ? 11.6 : 28.0, bc = seg(t, b0, b0 + .45, back);
+  show($('bcheck'), clamp(bc), `scale(${bc})`);
+  show($('bok'), seg(t, b0 + .3, b0 + .6));
+  $('bamt').textContent = money((bw[0] === 'T' ? AMT.T : AMT.C) * seg(t, b0 + .3, b0 + 1.1));
+  show($('bcard'), seg(t, b0 + .6, b0 + 1.0), `translateY(${(1 - seg(t, b0 + .6, b0 + 1.0)) * 40}px)`);
+  show($('bshare'), seg(t, b0 + 1.1, b0 + 1.4));
+
+  show($('chat'), wins(t, [[21.0, 24.7], [29.1, 31.0]]));
+  [21.9, 22.3, 22.7, 23.0, 29.6].forEach((a, i) => { const k = seg(t, a, a + .35, back); show($('m' + i), clamp(k), `scale(${.85 + .15 * k})`); });
+  $('m1').style.background = `rgba(${255 - 40 * win(t, 23.25, 23.75)},${255 - 25 * win(t, 23.25, 23.75)},255,1)`;
+
+  const sheetW = [['T', 13.65, 15.0], ['C', 23.6, 24.6]], shw = sheetW.find(w => t >= w[1] - .3 && t < w[2] + .3) || sheetW[0];
+  setSheet(shw[0]);
+  const so = win(t, shw[1], shw[2], .25); show($('sheet'), so);
+  $('sheetbox').style.transform = `translateY(${(1 - seg(t, shw[1], shw[1] + .35)) * 470}px)`;
+
+  show($('ana'), win(t, 31.8, 40));
+  const a0 = 32.6;
+  show($('a1'), seg(t, a0, a0 + .4), `translateY(${(1 - seg(t, a0, a0 + .4)) * 40}px)`);
+  $('atot').textContent = money(TOTAL * seg(t, a0 + .2, a0 + 1.6));
+  show($('a2'), seg(t, a0 + .5, a0 + .9), `translateY(${(1 - seg(t, a0 + .5, a0 + .9)) * 40}px)`);
+  Object.keys(atHour).forEach((h, i) => { $('bar' + h).style.height = (AMT[atHour[h]] / maxA * 160 * seg(t, a0 + .9 + i * .25, a0 + 1.5 + i * .25, back)) + 'px'; });
+  show($('a3'), seg(t, a0 + 1.4, a0 + 1.8), `translateY(${(1 - seg(t, a0 + 1.4, a0 + 1.8)) * 40}px)`);
+  let acc = 0; const g = seg(t, a0 + 1.7, a0 + 3.0, easeIO);
+  order.forEach((k, i) => {
+    const s = AMT[k] / TOTAL, len = Math.max(0, Math.min(s, g - acc));
+    $('sl' + i).setAttribute('stroke-dasharray', `${Math.max(0, len * DC - (len > 0 ? 3 : 0))} ${DC}`);
+    $('sl' + i).setAttribute('stroke-dashoffset', `${-acc * DC}`);
+    acc += s;
+    const lk = seg(t, a0 + 2.0 + i * .3, a0 + 2.4 + i * .3);
+    show($('lg' + i), lk, `translateX(${(1 - lk) * 40}px)`);
+  });
+  // highlight the biggest category at the "aha" moment
+  $('lg0').style.background = `rgba(0,137,123,${.14 * seg(t, 35.4, 35.8) })`; $('lg0').style.borderRadius = '12px';
+
+  // tap rings
+  let tapOn = false;
+  taps.forEach(([a, x, y]) => {
+    if (t >= a - .35 && t < a + .45) { tapOn = true;
+      const k = seg(t, a - .35, a), out = seg(t, a, a + .45, x => x);
+      $('tap').style.left = x + 'px'; $('tap').style.top = y + 'px';
+      show($('tap'), clamp(k * 1.5) * (1 - out), `scale(${1.3 - .3 * k + out * .7})`); }
+  });
+  if (!tapOn) show($('tap'), 0);
+
+  // chat notification over the small phone
+  const nk = seg(t, 20.6, 20.95, back);
+  show($('notif'), clamp(nk) * (1 - seg(t, 21.1, 21.3, x => x)), `scale(${.6 + .4 * nk})`);
+  $('notif').style.transformOrigin = '0 100%';
+
+  // ending: light bulb and sparkles
+  const bk = seg(t, 37.9, 38.3, back); show($('bulb'), clamp(bk), `scale(${bk}) translateY(${jump * .5}px)`); $('bulb').style.transformOrigin = '65px 140px';
+  for (let i = 0; i < 6; i++) { const k = seg(t, 37.9 + i * .07, 38.3 + i * .07, back); show($('sp' + i), clamp(k), `scale(${k}) translateY(${-seg(t, 37.9, 38.6) * 40}px)`); }
+
+  show($('brand'), seg(t, .3, .8) * (1 - seg(t, 38.3, 38.6)));
+  // end card
+  const e = seg(t, 38.4, 39.0, easeIO);
+  show($('end'), e, `translateY(${(1 - e) * 100}px)`);
+  $('logo').style.transform = `scale(${seg(t, 38.8, 39.4, back)})`;
+  $('sweepg').setAttribute('transform', `rotate(${(t - 38.4) * 90} 228 228)`);
+  $('blip').setAttribute('r', 17 + Math.sin(t * 6) * 4);
+  [['ever', 39.2], ['etag', 39.5], ['esub', 39.9], ['estore', 40.3]].forEach(([id, a]) => { const k = seg(t, a, a + .45); show($(id), k, `translateY(${(1 - k) * 40}px)`); });
+};
+seek(0);
+</script>
+</body></html>
