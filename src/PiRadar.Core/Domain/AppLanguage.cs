@@ -17,8 +17,39 @@ public static class AppLocale
 {
     private static readonly CultureInfo Colombia = CultureInfo.GetCultureInfo("es-CO");
     private static readonly CultureInfo UnitedStates = CultureInfo.GetCultureInfo("en-US");
+    private static readonly CultureInfo UnitedKingdom = CultureInfo.GetCultureInfo("en-GB");
     private static readonly AsyncLocal<AppLanguage?> Override = new();
+    private static readonly AsyncLocal<RegionBox?> RegionOverride = new();
+    private static readonly HashSet<string> UsRegions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "US", "PR", "GU", "VI", "AS", "MP", "UM",
+    };
+
     private static AppLanguage global = AppLanguage.Spanish;
+    private static string? globalRegion;
+
+    private sealed record RegionBox(string? Region);
+
+    /// <summary>Región del dispositivo (ISO de 2 letras); <c>null</c> si no se conoce. Decide el formato de fechas en inglés.</summary>
+    public static string? Region
+    {
+        get => RegionOverride.Value is { } box ? box.Region : globalRegion;
+        set => globalRegion = value;
+    }
+
+    /// <summary>
+    /// Inglés con fechas estadounidenses (mes primero, domingo como primer día): región sin conocer o de EE. UU. y
+    /// sus territorios. En otras regiones el inglés usa el día primero y la semana inicia el lunes.
+    /// </summary>
+    public static bool UsesUsDates => IsEnglish && (string.IsNullOrEmpty(Region) || UsRegions.Contains(Region));
+
+    /// <summary>Cambia la región solo dentro del flujo actual (para pruebas). Al liberar vuelve a la anterior.</summary>
+    public static IDisposable UseRegion(string? region)
+    {
+        var previous = RegionOverride.Value;
+        RegionOverride.Value = new RegionBox(region);
+        return new RestoreRegion(previous);
+    }
 
     public static AppLanguage Language
     {
@@ -28,12 +59,12 @@ public static class AppLocale
 
     public static bool IsEnglish => Language == AppLanguage.English;
 
-    public static CultureInfo Culture => For(Language);
+    public static CultureInfo Culture => IsEnglish && !UsesUsDates ? UnitedKingdom : For(Language);
 
     public static CultureInfo For(AppLanguage language) => language == AppLanguage.English ? UnitedStates : Colombia;
 
-    /// <summary>Primer día de la semana: lunes en español (ISO), domingo en inglés (EE. UU.).</summary>
-    public static DayOfWeek FirstDayOfWeek => Language == AppLanguage.English ? DayOfWeek.Sunday : DayOfWeek.Monday;
+    /// <summary>Primer día de la semana: domingo solo con fechas de EE. UU. (<see cref="UsesUsDates"/>); lunes en español (ISO) y en el resto del inglés.</summary>
+    public static DayOfWeek FirstDayOfWeek => UsesUsDates ? DayOfWeek.Sunday : DayOfWeek.Monday;
 
     /// <summary>Elige el texto del idioma vigente. Todo texto visible de la app pasa por aquí.</summary>
     public static string Pick(string spanish, string english) => IsEnglish ? english : spanish;
@@ -59,6 +90,11 @@ public static class AppLocale
         var previous = Override.Value;
         Override.Value = language;
         return new Restore(previous);
+    }
+
+    private sealed class RestoreRegion(RegionBox? previous) : IDisposable
+    {
+        public void Dispose() => RegionOverride.Value = previous;
     }
 
     private sealed class Restore(AppLanguage? previous) : IDisposable

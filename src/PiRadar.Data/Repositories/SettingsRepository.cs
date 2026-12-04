@@ -33,8 +33,92 @@ internal sealed class SettingsRepository(DatabaseHost host) : RepositoryBase(hos
         }
     }
 
-    public Task SetBaseCurrencyAsync(Currency currency) =>
-        SetAsync(AppSettingKeys.BaseCurrency, currency.ToString());
+    public async Task SetBaseCurrencyAsync(Currency currency)
+    {
+        var stored = await ReadStoredCurrenciesAsync();
+        await SetAsync(AppSettingKeys.BaseCurrency, currency.ToString());
+        if (!stored.Contains(currency))
+        {
+            await WriteCurrenciesAsync([.. stored, currency]);
+        }
+    }
+
+    public async Task<IReadOnlyList<Currency>> GetCurrenciesInUseAsync()
+    {
+        var baseCurrency = await GetBaseCurrencyAsync();
+        var set = (await ReadStoredCurrenciesAsync()).ToHashSet();
+        set.Add(baseCurrency);
+        foreach (var code in await Connection.QueryScalarsAsync<string>("""SELECT DISTINCT "Currency" FROM "Transactions" """))
+        {
+            if (TryParseCurrency(code, out var used))
+            {
+                set.Add(used);
+            }
+        }
+
+        return [baseCurrency, .. set.Where(c => c != baseCurrency).OrderBy(c => (int)c)];
+    }
+
+    public async Task SetCurrenciesInUseAsync(IEnumerable<Currency> currencies)
+    {
+        ArgumentNullException.ThrowIfNull(currencies);
+        var list = currencies.Distinct().ToList();
+        if (list.Count == 0)
+        {
+            throw new DomainValidationException(AppLocale.Pick("Elige al menos una moneda.", "Choose at least one currency."));
+        }
+
+        var baseCurrency = await GetBaseCurrencyAsync();
+        if (!list.Contains(baseCurrency))
+        {
+            list.Add(baseCurrency);
+        }
+
+        await WriteCurrenciesAsync(list);
+    }
+
+    public async Task ApplyInitialCurrencyAsync(Currency currency)
+    {
+        await SetAsync(AppSettingKeys.BaseCurrency, currency.ToString());
+        await WriteCurrenciesAsync([currency]);
+    }
+
+    private async Task<List<Currency>> ReadStoredCurrenciesAsync()
+    {
+        var value = await GetAsync(AppSettingKeys.Currencies);
+        if (value is null)
+        {
+            return [Currency.COP, Currency.USD];
+        }
+
+        var list = new List<Currency>();
+        foreach (var code in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (TryParseCurrency(code, out var currency) && !list.Contains(currency))
+            {
+                list.Add(currency);
+            }
+        }
+
+        return list;
+    }
+
+    private Task WriteCurrenciesAsync(IEnumerable<Currency> currencies) =>
+        SetAsync(AppSettingKeys.Currencies, string.Join(',', currencies.Select(c => c.ToString())));
+
+    private static bool TryParseCurrency(string code, out Currency currency)
+    {
+        try
+        {
+            currency = CurrencyExtensions.ParseCode(code);
+            return true;
+        }
+        catch (FormatException)
+        {
+            currency = default;
+            return false;
+        }
+    }
 
     public async Task<DateTime?> GetLastBackupAtAsync()
     {

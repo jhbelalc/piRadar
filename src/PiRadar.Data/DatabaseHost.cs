@@ -26,6 +26,12 @@ public sealed class DatabaseHost(IDatabaseKeyProvider keys, string databasePath)
 
     public DatabaseStatus Status { get; private set; } = DatabaseStatus.NotOpened;
 
+    /// <summary>
+    /// <c>true</c> si <see cref="OpenAsync"/> creó el archivo de la BD en esta ejecución (no existía) y después de
+    /// <see cref="ResetAsync"/>; si no, <c>false</c>. La app aplica la moneda inicial (<c>ApplyInitialCurrencyAsync</c>) cuando es <c>true</c>.
+    /// </summary>
+    public bool CreatedNew { get; private set; }
+
     public string DatabasePath { get; } = databasePath;
 
     /// <summary>La BD abierta. Solo válida cuando <see cref="Status"/> es <see cref="DatabaseStatus.Opened"/>.</summary>
@@ -57,9 +63,11 @@ public sealed class DatabaseHost(IDatabaseKeyProvider keys, string databasePath)
                 await keys.SaveKeyAsync(key, cancellationToken);
             }
 
+            var existed = File.Exists(DatabasePath);
             try
             {
                 _database = await PiRadarDatabase.OpenAsync(DatabasePath, key);
+                CreatedNew = !existed;
                 return Status = DatabaseStatus.Opened;
             }
             catch (DatabaseUnreadableException)

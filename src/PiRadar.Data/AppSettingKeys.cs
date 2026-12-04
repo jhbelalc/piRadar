@@ -2,8 +2,11 @@ namespace PiRadar.Data;
 
 public static class AppSettingKeys
 {
-    /// <summary>Moneda de la vista consolidada (<c>COP</c> o <c>USD</c>).</summary>
+    /// <summary>Moneda de la vista consolidada (código ISO, p. ej. <c>COP</c>).</summary>
     public const string BaseCurrency = "BaseCurrency";
+
+    /// <summary>Monedas que el usuario usa, códigos ISO separados por coma (<c>COP,USD</c>). Sin fila: COP y USD.</summary>
+    public const string Currencies = "Currencies";
 
     /// <summary>Fecha UTC (ISO 8601) del último respaldo exportado.</summary>
     public const string LastBackupAt = "LastBackupAt";

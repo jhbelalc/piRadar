@@ -62,7 +62,7 @@ public static partial class ImportRowParser
     /// <summary>Orden que deja más fechas de texto válidas; en empate, el del idioma.</summary>
     public static DateOrder SuggestDateOrder(SheetData sheet, ImportMapping mapping)
     {
-        var fallback = AppLocale.IsEnglish ? DateOrder.MonthFirst : DateOrder.DayFirst;
+        var fallback = AppLocale.UsesUsDates ? DateOrder.MonthFirst : DateOrder.DayFirst;
         if (mapping.ColumnOf(ImportField.Date) is not { } col) return fallback;
         int day = 0, month = 0;
         for (var r = (mapping.HeaderRow ?? -1) + 1; r < sheet.Rows.Count; r++)

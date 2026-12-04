@@ -39,18 +39,18 @@ public static class DateLabels
 
     public static string DayName(DayOfWeek day) => (AppLocale.IsEnglish ? DayNamesEn : DayNames)[(int)day];
 
-    /// <summary>"25 sep 2026" en español, "Sep 25, 2026" en inglés.</summary>
+    /// <summary>"25 sep 2026" en español, "Sep 25, 2026" en inglés de EE. UU. y "25 Sep 2026" en el resto del inglés.</summary>
     public static string Short(DateTime date)
     {
         var year = date.Year.ToString(CultureInfo.InvariantCulture);
-        return AppLocale.IsEnglish
+        return AppLocale.UsesUsDates
             ? $"{MonthAbbreviation(date.Month)} {date.Day}, {year}"
             : $"{date.Day} {MonthAbbreviation(date.Month)} {year}";
     }
 
     /// <summary>
     /// Encabezado de un día en listas: "Hoy", "Ayer", "jueves 24 sep" o, de otro año, "lunes 29 dic 2025".
-    /// En inglés: "Today", "Yesterday", "Thursday, Sep 24" o "Monday, Dec 29, 2025".
+    /// En inglés: "Today", "Yesterday", "Thursday, Sep 24" o "Monday, Dec 29, 2025" (fuera de EE. UU.: "Thursday, 24 Sep" y "Monday, 29 Dec 2025").
     /// </summary>
     public static string Day(DateTime date, DateTime today)
     {
@@ -68,8 +68,10 @@ public static class DateLabels
         var year = day.Year.ToString(CultureInfo.InvariantCulture);
         if (AppLocale.IsEnglish)
         {
-            var english = $"{DayName(day.DayOfWeek)}, {MonthAbbreviation(day.Month)} {day.Day}";
-            return day.Year == today.Year ? english : $"{english}, {year}";
+            var english = AppLocale.UsesUsDates
+                ? $"{DayName(day.DayOfWeek)}, {MonthAbbreviation(day.Month)} {day.Day}"
+                : $"{DayName(day.DayOfWeek)}, {day.Day} {MonthAbbreviation(day.Month)}";
+            return day.Year == today.Year ? english : AppLocale.UsesUsDates ? $"{english}, {year}" : $"{english} {year}";
         }
 
         var text = $"{DayName(day.DayOfWeek)} {day.Day} {MonthAbbreviation(day.Month)}";

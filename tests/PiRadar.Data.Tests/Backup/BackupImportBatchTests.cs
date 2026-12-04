@@ -43,7 +43,7 @@ public class BackupImportBatchTests
     }
 
     [Fact]
-    public async Task Backup_of_schema_1_restores_and_ends_at_schema_2_without_batches()
+    public async Task Backup_of_schema_1_restores_and_ends_at_latest_schema_without_batches()
     {
         SQLitePCL.Batteries_V2.Init();
         BackupDocument document;
@@ -80,7 +80,7 @@ public class BackupImportBatchTests
         await Service(target).RestoreAsync(await Service(target).OpenAsync(file, Password, Ct), Ct);
 
         var db = target.Host.Database.Connection;
-        Assert.Equal(2, await db.ExecuteScalarAsync<int>("PRAGMA user_version"));
+        Assert.Equal(3, await db.ExecuteScalarAsync<int>("PRAGMA user_version"));
         Assert.Equal(1, await db.ExecuteScalarAsync<int>("""SELECT count(*) FROM "Transactions" """));
         Assert.Equal(1, await db.ExecuteScalarAsync<int>("""SELECT count(*) FROM "Transactions" WHERE "ImportBatchId" IS NULL"""));
         Assert.Equal(0, await db.ExecuteScalarAsync<int>("""SELECT count(*) FROM "ImportBatch" """));

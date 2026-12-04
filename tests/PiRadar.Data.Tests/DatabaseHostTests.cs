@@ -19,6 +19,25 @@ public class DatabaseHostTests
     }
 
     [Fact]
+    public async Task CreatedNew_is_true_on_first_open_false_on_reopen_and_true_after_reset()
+    {
+        using var temp = new TempDatabase();
+        var keys = new InMemoryKeyProvider();
+        await using (var first = new DatabaseHost(keys, temp.Path))
+        {
+            await first.OpenAsync(TestContext.Current.CancellationToken);
+            Assert.True(first.CreatedNew);
+        }
+
+        await using var second = new DatabaseHost(keys, temp.Path);
+        await second.OpenAsync(TestContext.Current.CancellationToken);
+        Assert.False(second.CreatedNew);
+
+        await second.ResetAsync(TestContext.Current.CancellationToken);
+        Assert.True(second.CreatedNew);
+    }
+
+    [Fact]
     public async Task Reopen_ReusesSavedKey_AndKeepsData()
     {
         using var temp = new TempDatabase();

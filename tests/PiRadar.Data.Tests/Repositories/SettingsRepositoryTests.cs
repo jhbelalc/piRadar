@@ -92,3 +92,75 @@ public class SettingsRepositoryTests
         Assert.Equal(HomeTitle.MaxLength, (await repo.GetHomeTitleAsync()).Length);
     }
 }
+
+public class SettingsCurrenciesTests
+{
+    [Fact]
+    public async Task Default_is_cop_and_usd()
+    {
+        await using var temp = await TempHost.OpenAsync();
+
+        Assert.Equal([Currency.COP, Currency.USD], await new SettingsRepository(temp.Host).GetCurrenciesInUseAsync());
+    }
+
+    [Fact]
+    public async Task Includes_base_and_currencies_with_transactions_base_first()
+    {
+        await using var temp = await TempHost.OpenAsync();
+        var repo = new SettingsRepository(temp.Host);
+        var category = (await new CategoryRepository(temp.Host).GetAllAsync()).First(c => c.Kind == TransactionType.Expense).Id;
+        await new TransactionRepository(temp.Host, temp.Clock).AddAsync(TestData.Expense(category, 1000, currency: Currency.GBP));
+        await repo.SetAsync(AppSettingKeys.Currencies, "COP");
+        await repo.SetAsync(AppSettingKeys.BaseCurrency, "JPY");
+
+        Assert.Equal([Currency.JPY, Currency.COP, Currency.GBP], await repo.GetCurrenciesInUseAsync());
+    }
+
+    [Fact]
+    public async Task Unknown_codes_are_ignored()
+    {
+        await using var temp = await TempHost.OpenAsync();
+        var repo = new SettingsRepository(temp.Host);
+        await repo.SetAsync(AppSettingKeys.Currencies, "EUR, XXX,1,,usd,COP");
+
+        Assert.Equal([Currency.COP, Currency.EUR], await repo.GetCurrenciesInUseAsync());
+    }
+
+    [Fact]
+    public async Task Set_rejects_empty_and_keeps_the_base()
+    {
+        await using var temp = await TempHost.OpenAsync();
+        var repo = new SettingsRepository(temp.Host);
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => repo.SetCurrenciesInUseAsync([]));
+        await repo.SetCurrenciesInUseAsync([Currency.EUR]);
+
+        Assert.Equal([Currency.COP, Currency.EUR], await repo.GetCurrenciesInUseAsync());
+        Assert.Equal("EUR,COP", await repo.GetAsync(AppSettingKeys.Currencies));
+    }
+
+    [Fact]
+    public async Task SetBase_adds_the_new_base_to_the_list()
+    {
+        await using var temp = await TempHost.OpenAsync();
+        var repo = new SettingsRepository(temp.Host);
+
+        await repo.SetBaseCurrencyAsync(Currency.EUR);
+
+        Assert.Equal("COP,USD,EUR", await repo.GetAsync(AppSettingKeys.Currencies));
+        Assert.Equal([Currency.EUR, Currency.COP, Currency.USD], await repo.GetCurrenciesInUseAsync());
+    }
+
+    [Fact]
+    public async Task ApplyInitialCurrency_sets_base_and_a_single_currency()
+    {
+        await using var temp = await TempHost.OpenAsync();
+        var repo = new SettingsRepository(temp.Host);
+
+        await repo.ApplyInitialCurrencyAsync(Currency.EUR);
+
+        Assert.Equal(Currency.EUR, await repo.GetBaseCurrencyAsync());
+        Assert.Equal("EUR", await repo.GetAsync(AppSettingKeys.Currencies));
+        Assert.Equal([Currency.EUR], await repo.GetCurrenciesInUseAsync());
+    }
+}

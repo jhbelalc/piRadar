@@ -14,6 +14,18 @@ public interface ISettingsRepository
 
     Task SetBaseCurrencyAsync(Currency currency);
 
+    /// <summary>
+    /// Monedas en uso: las guardadas (COP y USD si no hay lista), más la base y toda moneda con movimientos. La base va
+    /// primero y el resto en el orden del enum. Nunca lanza por códigos desconocidos.
+    /// </summary>
+    Task<IReadOnlyList<Currency>> GetCurrenciesInUseAsync();
+
+    /// <summary>Guarda la lista; la base siempre se conserva. Una lista vacía lanza <see cref="DomainValidationException"/>.</summary>
+    Task SetCurrenciesInUseAsync(IEnumerable<Currency> currencies);
+
+    /// <summary>Para una BD recién creada: moneda base = <paramref name="currency"/> y lista de monedas solo con ella.</summary>
+    Task ApplyInitialCurrencyAsync(Currency currency);
+
     /// <summary>Fecha UTC del último respaldo exportado, o <c>null</c> si nunca se ha hecho.</summary>
     Task<DateTime?> GetLastBackupAtAsync();
 

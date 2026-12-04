@@ -28,7 +28,7 @@ public class Migration002Tests
 
         Migrator.Migrate(db);
 
-        Assert.Equal(2, Migrator.GetVersion(db));
+        Assert.Equal(3, Migrator.GetVersion(db));
         Assert.Equal(categories, db.ExecuteScalar<int>("""SELECT count(*) FROM "Category" """));
         Assert.Equal(5000, db.ExecuteScalar<long>("""SELECT "AmountMinor" FROM "Transactions" WHERE "Id" = ?""", id));
         Assert.Null(db.ExecuteScalar<string?>("""SELECT "ImportBatchId" FROM "Transactions" WHERE "Id" = ?""", id));
@@ -57,11 +57,11 @@ public class Migration002Tests
     }
 
     [Fact]
-    public async Task New_database_is_at_version2()
+    public async Task New_database_is_at_the_latest_version()
     {
         using var temp = new TempDatabase();
         await using var db = await temp.OpenAsync();
-        Assert.Equal(2, await db.Connection.ExecuteScalarAsync<int>("PRAGMA user_version"));
-        Assert.Equal(2, Migrator.LatestVersion);
+        Assert.Equal(3, await db.Connection.ExecuteScalarAsync<int>("PRAGMA user_version"));
+        Assert.Equal(3, Migrator.LatestVersion);
     }
 }

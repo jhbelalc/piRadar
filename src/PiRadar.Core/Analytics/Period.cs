@@ -64,7 +64,7 @@ public readonly record struct Period
 
     /// <summary>
     /// Etiqueta: "jueves 25 sep 2026", "22 – 28 sep 2026", "Septiembre 2026", "2026"; en inglés
-    /// "Friday Sep 25, 2026", "Sep 20 – 26, 2026", "September 2026".
+    /// "Friday, Sep 25, 2026", "Sep 20 – 26, 2026", "September 2026" (fuera de EE. UU.: "Friday, 25 Sep 2026", "20 – 26 Sep 2026").
     /// </summary>
     public string Label => Granularity switch
     {
@@ -84,7 +84,7 @@ public readonly record struct Period
             return $"{DateLabels.Short(Start)} – {DateLabels.Short(last)}";
         }
 
-        if (AppLocale.IsEnglish)
+        if (AppLocale.UsesUsDates)
         {
             return Start.Month == last.Month
                 ? $"{DateLabels.MonthAbbreviation(Start.Month)} {Start.Day} – {last.Day}, {last.Year}"
