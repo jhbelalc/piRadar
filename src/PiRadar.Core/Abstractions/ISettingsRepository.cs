@@ -20,6 +20,9 @@ public interface ISettingsRepository
     /// </summary>
     Task<IReadOnlyList<Currency>> GetCurrenciesInUseAsync();
 
+    /// <summary>Monedas que tienen al menos un movimiento (esas no se pueden quitar de la lista), en el orden del enum.</summary>
+    Task<IReadOnlyList<Currency>> GetCurrenciesWithTransactionsAsync();
+
     /// <summary>Guarda la lista; la base siempre se conserva. Una lista vacía lanza <see cref="DomainValidationException"/>.</summary>
     Task SetCurrenciesInUseAsync(IEnumerable<Currency> currencies);
 

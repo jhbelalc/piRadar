@@ -1,13 +1,14 @@
 @page "/exchange-rates"
 @using PiRadar.Core.Analytics
 @inject IExchangeRateRepository ExchangeRateRepository
+@inject ISettingsRepository SettingsRepository
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 
 <PageBar Title="@Pick("Tasas de cambio", "Exchange rates")" BackHref="more" HelpTopics="HelpTopics.ExchangeRates">
     <Actions>
         <MudIconButton id="add-rate" Icon="@Icons.Material.Rounded.Add" Color="Color.Inherit" aria-label="@Pick("Nueva tasa", "New rate")"
-                       OnClick="AddAsync" />
+                       OnClick="AddAsync" Disabled="_inUse.Count < 2" />
     </Actions>
 </PageBar>
 
@@ -17,6 +18,14 @@
             @Pick("Se usan solo para la vista consolidada. Cada movimiento se convierte con la última tasa cuya fecha no sea posterior a la del movimiento; si no hay ninguna, queda fuera del consolidado.",
                   "They are used only for the combined view. Each transaction is converted with the latest rate dated on or before the transaction; if there is none, it is left out of the combined view.")
         </MudText>
+
+        @if (_inUse.Count == 1)
+        {
+            <MudText id="rates-one-currency" Typo="Typo.body2" Class="mud-text-secondary">
+                @Pick("Agrega otra moneda en Ajustes > Monedas que uso para registrar tasas.",
+                      "Add another currency in Settings > Currencies I use to record rates.")
+            </MudText>
+        }
 
         @if (_rates is null)
         {
@@ -61,19 +70,27 @@
 
 @code {
     private IReadOnlyList<ExchangeRate>? _rates;
+    private IReadOnlyList<Currency> _inUse = [];
+    private Currency _baseCurrency;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    private async Task LoadAsync() => _rates = await ExchangeRateRepository.GetAllAsync();
+    private async Task LoadAsync()
+    {
+        _baseCurrency = await SettingsRepository.GetBaseCurrencyAsync();
+        _inUse = await SettingsRepository.GetCurrenciesInUseAsync();
+        _rates = await ExchangeRateRepository.GetAllAsync();
+    }
 
-    // Por defecto se propone el par USD → COP y la última tasa ingresada como punto de partida.
+    // Por defecto se propone el par "primera moneda en uso que no es la base" → base, con la última tasa ingresada como punto de partida.
     private Task AddAsync()
     {
-        var last = _rates?.FirstOrDefault(r => r.From == Currency.USD && r.To == Currency.COP);
+        var from = _inUse.FirstOrDefault(c => c != _baseCurrency);
+        var last = _rates?.FirstOrDefault(r => r.From == from && r.To == _baseCurrency);
         return ShowDialogAsync(new ExchangeRate
         {
-            From = Currency.USD,
-            To = Currency.COP,
+            From = from,
+            To = _baseCurrency,
             RateMicros = last?.RateMicros ?? 0,
             EffectiveDate = DateTime.Today,
         }, isNew: true);

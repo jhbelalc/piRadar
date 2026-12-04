@@ -117,6 +117,19 @@ public class SettingsCurrenciesTests
     }
 
     [Fact]
+    public async Task Currencies_with_transactions_lists_only_those_used()
+    {
+        await using var temp = await TempHost.OpenAsync();
+        var repo = new SettingsRepository(temp.Host);
+        Assert.Empty(await repo.GetCurrenciesWithTransactionsAsync());
+
+        var category = (await new CategoryRepository(temp.Host).GetAllAsync()).First(c => c.Kind == TransactionType.Expense).Id;
+        await new TransactionRepository(temp.Host, temp.Clock).AddAsync(TestData.Expense(category, 1000, currency: Currency.GBP));
+
+        Assert.Equal([Currency.GBP], await repo.GetCurrenciesWithTransactionsAsync());
+    }
+
+    [Fact]
     public async Task Unknown_codes_are_ignored()
     {
         await using var temp = await TempHost.OpenAsync();

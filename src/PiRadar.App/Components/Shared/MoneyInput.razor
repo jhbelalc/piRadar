@@ -1,7 +1,7 @@
 @* Monto en el formato del idioma vigente (1.234,50 o 1,234.50). Interpreta con MoneyParser y reformatea al salir del campo (el cambio llega al salir). *@
 <MudTextField T="string" @ref="_field" Label="@Label" Value="_text" ValueChanged="OnTextChanged"
               Validation="@((Func<string?, string?>)Validate)" Required="Required" RequiredError="@Pick("Ingresa un monto.", "Enter an amount.")"
-              Adornment="Adornment.Start" AdornmentText="@Currency.Symbol()" InputMode="@(InputMode.@decimal)"
+              Adornment="@(Currency.SymbolAfter() ? Adornment.End : Adornment.Start)" AdornmentText="@Currency.Symbol()" InputMode="@(InputMode.@decimal)"
               Variant="Variant" Disabled="Disabled" HelperText="@HelperText" />
 
 @code {

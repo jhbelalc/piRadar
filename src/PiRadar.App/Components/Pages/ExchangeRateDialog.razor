@@ -1,4 +1,5 @@
 @inject IExchangeRateRepository ExchangeRateRepository
+@inject ISettingsRepository SettingsRepository
 
 <MudDialog>
     <DialogContent>
@@ -10,23 +11,23 @@
                 }
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                     <MudSelect T="Currency" @bind-Value="_from" Label="@Pick("De", "From")" Variant="Variant.Outlined">
-                        @foreach (var currency in Enum.GetValues<Currency>())
+                        @foreach (var currency in _choices)
                         {
-                            <MudSelectItem Value="currency">@currency</MudSelectItem>
+                            <MudSelectItem Value="currency">@currency (@currency.DisplayName())</MudSelectItem>
                         }
                     </MudSelect>
                     <MudIconButton Icon="@Icons.Material.Rounded.SwapHoriz" aria-label="@Pick("Invertir monedas", "Swap currencies")" OnClick="Swap" />
                     <MudSelect T="Currency" @bind-Value="_to" Label="@Pick("A", "To")" Variant="Variant.Outlined">
-                        @foreach (var currency in Enum.GetValues<Currency>())
+                        @foreach (var currency in _choices)
                         {
-                            <MudSelectItem Value="currency">@currency</MudSelectItem>
+                            <MudSelectItem Value="currency">@currency (@currency.DisplayName())</MudSelectItem>
                         }
                     </MudSelect>
                 </MudStack>
                 <MudTextField T="string" @bind-Value="_rateText" Label="@Pick($"1 {_from} equivale a ({_to})", $"1 {_from} equals ({_to})")"
                               InputMode="@(InputMode.@decimal)" Variant="Variant.Outlined" Required="true"
                               RequiredError="@Pick("Escribe la tasa.", "Enter the rate.")" Validation="@((Func<string?, string?>)ValidateRate)" />
-                <MudDatePicker @bind-Date="_date" Label="@Pick("Aplica desde", "Applies from")" Variant="Variant.Outlined" DateFormat="@(IsEnglish ? "MM/dd/yyyy" : "dd/MM/yyyy")"
+                <MudDatePicker @bind-Date="_date" Label="@Pick("Aplica desde", "Applies from")" Variant="Variant.Outlined" DateFormat="@InputDateFormat"
                                PickerVariant="PickerVariant.Dialog" AutoClose="true" Required="true"
                                RequiredError="@Pick("Elige la fecha.", "Choose the date.")" ShowToolbar="false"
                                HelperText="@Pick("Si ya hay una tasa de ese par para ese día, se reemplaza.", "If a rate for that pair already exists for that day, it is replaced.")" />
@@ -44,6 +45,7 @@
     private const int MaxRateDecimals = 6;
 
     private MudForm? _form;
+    private IReadOnlyList<Currency> _choices = [];
     private Currency _from;
     private Currency _to;
     private string? _rateText;
@@ -58,8 +60,11 @@
     /// <summary>Si es nueva; al editar, un cambio de par o fecha guarda otra tasa y borra la original.</summary>
     [Parameter] public bool IsNew { get; set; }
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        // Monedas en uso, más las del par que se edita (puede ser de una moneda que ya no está en la lista).
+        var inUse = await SettingsRepository.GetCurrenciesInUseAsync();
+        _choices = [.. inUse, .. new[] { Rate.From, Rate.To }.Where(c => !inUse.Contains(c)).Distinct()];
         (_from, _to, _date) = (Rate.From, Rate.To, Rate.EffectiveDate);
         _rateText = Rate.RateMicros > 0 ? MoneyParser.FormatDecimal(Rate.Rate) : null;
     }

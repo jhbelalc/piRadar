@@ -1,19 +1,43 @@
-<MudToggleGroup T="Currency" Value="Value" ValueChanged="ValueChanged" SelectionMode="SelectionMode.SingleSelection"
-                Color="Color.Primary" Size="Size" CheckMark="false" Disabled="Disabled" Style="width: fit-content">
-    @foreach (var currency in Ordered)
-    {
-        <MudToggleItem Value="currency" Text="@currency.ToString()" />
-    }
-</MudToggleGroup>
+@inject ISettingsRepository SettingsRepository
+
+@* Con una sola moneda no hay nada que elegir: no se dibuja (el símbolo lo muestra MoneyInput). Con muchas, se parte en filas. *@
+@if (Available.Count > 1)
+{
+    <MudToggleGroup T="Currency" Value="Value" ValueChanged="ValueChanged" SelectionMode="SelectionMode.SingleSelection"
+                    Color="Color.Primary" Size="Size" CheckMark="false" Disabled="Disabled" Class="currency-toggle" Style="width: fit-content; max-width: 100%">
+        @foreach (var currency in Available)
+        {
+            <MudToggleItem Value="currency" Text="@currency.ToString()" />
+        }
+    </MudToggleGroup>
+}
 
 @code {
+    private IReadOnlyList<Currency>? _loaded;
+
     [Parameter] public Currency Value { get; set; }
     [Parameter] public EventCallback<Currency> ValueChanged { get; set; }
     [Parameter] public Size Size { get; set; } = Size.Small;
     [Parameter] public bool Disabled { get; set; }
 
-    // En inglés el dólar va primero.
-    private static IEnumerable<Currency> Ordered => IsEnglish
-        ? Enum.GetValues<Currency>().OrderByDescending(c => c == Currency.USD)
-        : Enum.GetValues<Currency>();
+    /// <summary>Monedas a mostrar; si no se indican, las monedas en uso (la base primero).</summary>
+    [Parameter] public IReadOnlyList<Currency>? Currencies { get; set; }
+
+    // La moneda actual siempre aparece, aunque ya no esté en uso (p. ej. al editar un movimiento viejo).
+    private IReadOnlyList<Currency> Available
+    {
+        get
+        {
+            var list = Currencies ?? _loaded ?? [];
+            return list.Contains(Value) || list.Count == 0 ? list : [.. list, Value];
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Currencies is null && _loaded is null)
+        {
+            _loaded = await SettingsRepository.GetCurrenciesInUseAsync();
+        }
+    }
 }

@@ -66,6 +66,9 @@ public static class AppLocale
     /// <summary>Primer día de la semana: domingo solo con fechas de EE. UU. (<see cref="UsesUsDates"/>); lunes en español (ISO) y en el resto del inglés.</summary>
     public static DayOfWeek FirstDayOfWeek => UsesUsDates ? DayOfWeek.Sunday : DayOfWeek.Monday;
 
+    /// <summary>Formato de los campos de fecha: mes primero solo en el inglés de EE. UU.; día primero en los demás.</summary>
+    public static string InputDateFormat => UsesUsDates ? "MM/dd/yyyy" : "dd/MM/yyyy";
+
     /// <summary>Elige el texto del idioma vigente. Todo texto visible de la app pasa por aquí.</summary>
     public static string Pick(string spanish, string english) => IsEnglish ? english : spanish;
 

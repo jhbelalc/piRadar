@@ -26,11 +26,20 @@ public sealed class DatabaseHost(IDatabaseKeyProvider keys, string databasePath)
 
     public DatabaseStatus Status { get; private set; } = DatabaseStatus.NotOpened;
 
+    private bool _createdNew;
+
     /// <summary>
-    /// <c>true</c> si <see cref="OpenAsync"/> creó el archivo de la BD en esta ejecución (no existía) y después de
-    /// <see cref="ResetAsync"/>; si no, <c>false</c>. La app aplica la moneda inicial (<c>ApplyInitialCurrencyAsync</c>) cuando es <c>true</c>.
+    /// <c>true</c> una sola vez después de que <see cref="OpenAsync"/> creó el archivo de la BD (no existía) o de
+    /// <see cref="ResetAsync"/>; las llamadas siguientes devuelven <c>false</c>. La app aplica entonces la moneda
+    /// inicial del país. Es de un solo uso porque la UI se recarga en el mismo proceso (cambio de idioma, restaurar un
+    /// respaldo) y no debe volver a pisar la moneda base, por ejemplo la que trae un respaldo restaurado.
     /// </summary>
-    public bool CreatedNew { get; private set; }
+    public bool TakeCreatedNew()
+    {
+        var value = _createdNew;
+        _createdNew = false;
+        return value;
+    }
 
     public string DatabasePath { get; } = databasePath;
 
@@ -67,7 +76,7 @@ public sealed class DatabaseHost(IDatabaseKeyProvider keys, string databasePath)
             try
             {
                 _database = await PiRadarDatabase.OpenAsync(DatabasePath, key);
-                CreatedNew = !existed;
+                _createdNew = !existed;
                 return Status = DatabaseStatus.Opened;
             }
             catch (DatabaseUnreadableException)

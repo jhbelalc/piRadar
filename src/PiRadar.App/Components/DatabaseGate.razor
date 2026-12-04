@@ -3,6 +3,7 @@
 @inject DatabaseHost Host
 @inject ILogger<DatabaseGate> Logger
 @inject LanguageState Language
+@inject ISettingsRepository Settings
 
 @* Abre la BD antes de mostrar la app; si no se puede, ofrece empezar de cero. *@
 @switch (_state)
@@ -80,6 +81,12 @@
             {
                 // El idioma elegido en Ajustes vive en la BD: se aplica antes de mostrar la app.
                 await Language.LoadAsync();
+                // BD recién creada (primer arranque o "Empezar de cero"): la moneda inicial es la del país del teléfono.
+                // TakeCreatedNew es de un solo uso: al recargar la UI (idioma, respaldo restaurado) no se vuelve a aplicar.
+                if (Host.TakeCreatedNew())
+                {
+                    await Settings.ApplyInitialCurrencyAsync(RegionCurrency.ForRegion(AppLocale.Region));
+                }
             }
         }
         catch (Exception ex)

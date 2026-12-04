@@ -52,7 +52,7 @@
       <article class="card">
         <a class="lang" href="ayuda.html" hreflang="es">Español</a>
         <h1>piRadar Help</h1>
-        <div class="meta">Updated: December 3, 2026</div>
+        <div class="meta">Updated: December 4, 2026</div>
         <p>A quick guide to using piRadar: adding transactions, scanning receipts, understanding your analytics and taking care of your data. Tap a question in the contents to jump straight to it.</p>
         <nav class="toc" aria-label="Contents">
           <ul>
@@ -112,6 +112,7 @@
             <li class="sec"><a href="#ajustes">Settings</a>
               <ul>
                 <li><a href="#idioma-tema">How do I change the language, theme or base currency?</a></li>
+                <li><a href="#monedas">Which currencies can I use?</a></li>
                 <li><a href="#actualizar">How do I update piRadar?</a></li>
               </ul>
             </li>
@@ -136,7 +137,7 @@
           <li>Tap <strong>Add</strong> on Home (or the green <strong>+</strong> button) and enter your first expense or income.</li>
           <li>Or tap <strong>Scan</strong> and take a photo of a receipt: piRadar suggests the total, date and merchant, and you confirm.</li>
           <li>See how your month is going on <strong>Home</strong> and <strong>Analytics</strong>.</li>
-          <li>In <strong>More &gt; Settings</strong> choose the language, the theme and your base currency.</li>
+          <li>In <strong>More &gt; Settings</strong> choose the language, the theme, your base currency and the <strong>Currencies I use</strong>.</li>
           <li>In <strong>More &gt; Backup</strong> create your first encrypted backup and keep it somewhere safe.</li>
         </ol>
         <p class="tip">You do not need an account or internet: everything is stored encrypted on your phone.</p>
@@ -146,7 +147,7 @@
         <ol>
           <li>Tap <strong>Add</strong> on Home, or the green <strong>+</strong> button in the bottom bar.</li>
           <li>Choose <strong>Expense</strong> or <strong>Income</strong>.</li>
-          <li>Enter the <strong>Amount</strong> and choose the currency (COP or USD).</li>
+          <li>Enter the <strong>Amount</strong> and choose the currency (if you use more than one).</li>
           <li>Choose the <strong>Category</strong> and, if you like, the <strong>Payment method</strong>, the <strong>Date</strong> and the <strong>Time</strong>.</li>
           <li>Optional: <strong>Merchant</strong>, <strong>Description</strong> and <strong>Notes</strong> to find the transaction later.</li>
           <li>Tap <strong>Save</strong>.</li>
@@ -252,7 +253,7 @@
           <li>The <strong>Transactions</strong> search opens with that category (and its subcategories) or that payment method, from the first to the last day of the period. You can change the filters right there.</li>
           <li>Tap the arrow at the top to go back to <strong>Analytics</strong>.</li>
         </ol>
-        <p class="tip">If you have transactions in two currencies, the search shows them all, with the totals of each currency kept separate.</p>
+        <p class="tip">If you have transactions in several currencies, the search shows them all, with the totals of each currency kept separate.</p>
         <h3 id="saldo-inicial">What is the opening balance?</h3>
         <ol>
           <li>It is what was left from all previous periods (income minus expenses), per currency.</li>
@@ -261,14 +262,14 @@
         </ol>
         <h3 id="todo-en-moneda-base">How do I see everything in one currency?</h3>
         <ol>
-          <li>In <strong>Analytics</strong>, if you have transactions in two currencies, choose <strong>All in</strong> and your base currency.</li>
-          <li>To convert, piRadar uses the rates you entered in <strong>More &gt; Exchange rates</strong>.</li>
+          <li>In <strong>Analytics</strong>, if you have transactions in several currencies, choose <strong>All in</strong> and your base currency.</li>
+          <li>To convert, piRadar uses the rates you entered in <strong>More &gt; Exchange rates</strong>. You need a rate from each currency to your base currency.</li>
           <li>Transactions with no rate for their date are left out of the total with a warning; tap <strong>Add rate</strong> to fill it in.</li>
         </ol>
         <h3 id="tasas">How do I enter an exchange rate?</h3>
         <ol>
           <li>Go to <strong>More &gt; Exchange rates</strong> and tap <strong>+</strong>.</li>
-          <li>Choose the <strong>From</strong> and <strong>To</strong> currencies, enter the rate and the date in <strong>Applies from</strong>.</li>
+          <li>Choose the <strong>From</strong> and <strong>To</strong> currencies (only those in <strong>Currencies I use</strong> appear), enter the rate and the date in <strong>Applies from</strong>.</li>
           <li>Tap <strong>Save</strong>. Each transaction uses the latest rate dated on or before it.</li>
         </ol>
         <p class="tip">Rates are only used in the combined view; the totals per currency do not change.</p>
@@ -333,8 +334,16 @@
           <li>Go to <strong>More &gt; Settings</strong>.</li>
           <li>In <strong>Language</strong> choose Spanish, English or <strong>Same as system</strong>.</li>
           <li>In <strong>Theme</strong> choose <strong>Light</strong>, <strong>Dark</strong> or the system one.</li>
-          <li>In <strong>Base currency</strong> choose the currency in which you want to see combined totals.</li>
+          <li>In <strong>Base currency</strong> choose the currency in which you want to see combined totals (among those in <strong>Currencies I use</strong>).</li>
           <li>In <strong>Home title</strong> you can change the title of the Home screen, and <strong>Reset</strong> puts the original back.</li>
+        </ol>
+        <h3 id="monedas">Which currencies can I use?</h3>
+        <ol>
+          <li>The first time, piRadar starts with your country&#39;s currency (which is also set as your base currency).</li>
+          <li>Go to <strong>More &gt; Settings</strong> and, in <strong>Currencies I use</strong>, check the ones you need: Colombian peso (COP), US dollar (USD), euro (EUR), pound sterling (GBP), Australian dollar (AUD), Chinese yuan (CNY), Japanese yen (JPY) and Israeli new shekel (ILS).</li>
+          <li>Only the checked currencies appear when you record transactions, import and create exchange rates.</li>
+          <li>The base currency and those that already have transactions cannot be removed.</li>
+          <li>To see everything in one currency you need a rate from each currency to your base currency, in <strong>More &gt; Exchange rates</strong>.</li>
         </ol>
         <h3 id="actualizar">How do I update piRadar?</h3>
         <ol>

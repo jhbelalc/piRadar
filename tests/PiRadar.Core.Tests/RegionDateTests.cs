@@ -79,4 +79,17 @@ public class RegionDateTests
         using var __ = AppLocale.UseRegion("GB");
         Assert.Equal(new DateTime(2026, 9, 21), Period.Containing(new DateTime(2026, 9, 25), PeriodGranularity.Week).Start);
     }
+
+    [Theory]
+    [InlineData(AppLanguage.English, "US", "MM/dd/yyyy")]
+    [InlineData(AppLanguage.English, null, "MM/dd/yyyy")]
+    [InlineData(AppLanguage.English, "GB", "dd/MM/yyyy")]
+    [InlineData(AppLanguage.English, "AU", "dd/MM/yyyy")]
+    [InlineData(AppLanguage.Spanish, "US", "dd/MM/yyyy")]
+    public void Input_date_format_follows_language_and_region(AppLanguage language, string? region, string expected)
+    {
+        using var _ = AppLocale.Use(language);
+        using var __ = AppLocale.UseRegion(region);
+        Assert.Equal(expected, AppLocale.InputDateFormat);
+    }
 }

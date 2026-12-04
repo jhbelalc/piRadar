@@ -284,7 +284,7 @@
         return LoadAsync();
     }
 
-    private string DateFormat => IsEnglish ? "MM/dd/yyyy" : "dd/MM/yyyy";
+    private static string DateFormat => InputDateFormat;
 
     private Task SetSearchFromAsync(DateTime? date) =>
         date is { } d ? SetSearchRangeAsync(State.SearchRange.WithFrom(DateOnly.FromDateTime(d))) : Task.CompletedTask;

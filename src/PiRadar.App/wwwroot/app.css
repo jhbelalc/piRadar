@@ -314,3 +314,8 @@ h1:focus {
     color: #fff;
     background: var(--mud-palette-primary);
 }
+
+/* Selector de moneda: con hasta 8 monedas se parte en filas en pantallas angostas en vez de desbordarse. */
+.currency-toggle {
+    flex-wrap: wrap;
+}

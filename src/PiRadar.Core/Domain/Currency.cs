@@ -47,6 +47,20 @@ public static class CurrencyExtensions
     public static bool SymbolAfter(this Currency currency) =>
         currency is Currency.EUR or Currency.GBP && !AppLocale.IsEnglish;
 
+    /// <summary>Nombre de la moneda en el idioma vigente ("Peso colombiano" / "Colombian peso").</summary>
+    public static string DisplayName(this Currency currency) => currency switch
+    {
+        Currency.COP => AppLocale.Pick("Peso colombiano", "Colombian peso"),
+        Currency.USD => AppLocale.Pick("Dólar estadounidense", "US dollar"),
+        Currency.EUR => "Euro",
+        Currency.GBP => AppLocale.Pick("Libra esterlina", "Pound sterling"),
+        Currency.AUD => AppLocale.Pick("Dólar australiano", "Australian dollar"),
+        Currency.CNY => AppLocale.Pick("Yuan chino", "Chinese yuan"),
+        Currency.JPY => AppLocale.Pick("Yen japonés", "Japanese yen"),
+        Currency.ILS => AppLocale.Pick("Nuevo séquel", "Israeli new shekel"),
+        _ => throw new ArgumentOutOfRangeException(nameof(currency), currency, null),
+    };
+
     // Enum.TryParse no sirve: acepta valores numéricos como "1".
     public static Currency ParseCode(string code) => code switch
     {

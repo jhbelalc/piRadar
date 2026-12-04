@@ -196,7 +196,7 @@
                         </MudSelect>
                         <MudSelect T="Currency" Value="_currency" ValueChanged="@(v => _currency = v)" Label="@Pick("Moneda de los montos", "Currency of the amounts")"
                                    id="import-currency" Variant="Variant.Outlined" Margin="Margin.Dense">
-                            @foreach (var currency in Enum.GetValues<Currency>())
+                            @foreach (var currency in _currenciesInUse)
                             {
                                 <MudSelectItem T="Currency" Value="currency">@currency</MudSelectItem>
                             }
@@ -520,6 +520,7 @@
     private SavedImportMapping? _saved;
     private DateOrder _dateOrder;
     private Currency _currency;
+    private IReadOnlyList<Currency> _currenciesInUse = [];
     private bool _negativeIsExpense = true;
 
     private ImportPreview? _preview;
@@ -543,6 +544,8 @@
     protected override async Task OnInitializedAsync()
     {
         _currency = await Settings.GetBaseCurrencyAsync();
+        // Las filas del archivo en otra moneda se importan igual (esa moneda pasa a "tiene movimientos").
+        _currenciesInUse = await Settings.GetCurrenciesInUseAsync();
         _saved = ImportMappingSetting.Parse(await Settings.GetAsync(ImportMappingSetting.Key));
     }
 

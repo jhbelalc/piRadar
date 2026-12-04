@@ -16,7 +16,12 @@ public sealed class LanguageState(ISettingsRepository settings, ISystemNameLocal
     public AppLanguage? Preference { get; private set; }
 
     /// <summary>Aplica el idioma del teléfono; se llama al arrancar, antes de abrir la BD.</summary>
-    public static void ApplyDeviceLanguage() => Apply(Device);
+    public static void ApplyDeviceLanguage()
+    {
+        // La región (formato de fechas en inglés, moneda inicial) se fija antes de que se dibuje nada.
+        AppLocale.Region = DeviceRegion.Current();
+        Apply(Device);
+    }
 
     /// <summary>Lee la preferencia guardada y aplica el idioma; solo con la BD abierta.</summary>
     public async Task LoadAsync()

@@ -65,11 +65,11 @@
                     <MudToggleItem Value="TransactionType.Income" Text="@Pick("Ingreso", "Income")" />
                 </MudToggleGroup>
 
-                <div class="d-flex align-start gap-3">
-                    <div style="flex: 1">
+                <div class="d-flex align-start gap-3 flex-wrap">
+                    <div style="flex: 1 1 12rem">
                         <MoneyInput @bind-Value="_amount" Currency="_currency" Label="@Pick("Monto", "Amount")" />
                     </div>
-                    <div class="pt-2">
+                    <div class="pt-2" style="max-width: 100%">
                         <CurrencyToggle @bind-Value="_currency" Size="Size.Medium" />
                     </div>
                 </div>
@@ -89,7 +89,7 @@
                 <CategoryPicker @bind-Value="_categoryId" Kind="_type" />
 
                 <div class="d-flex gap-3">
-                    <MudDatePicker @bind-Date="_date" Label="@Pick("Fecha", "Date")" Variant="Variant.Outlined" DateFormat="@(IsEnglish ? "MM/dd/yyyy" : "dd/MM/yyyy")"
+                    <MudDatePicker @bind-Date="_date" Label="@Pick("Fecha", "Date")" Variant="Variant.Outlined" DateFormat="@InputDateFormat"
                                    PickerVariant="PickerVariant.Dialog" AutoClose="true" Required="true"
                                    RequiredError="@Pick("Elige la fecha.", "Choose the date.")" ShowToolbar="false" />
                     @* El ancho va en un contenedor: un Style en el MudTimePicker también se aplica a su diálogo y lo deja
@@ -298,7 +298,10 @@
         }
 
         var last = (await TransactionRepository.QueryAsync(TransactionFilter.All with { Take = 1 })).FirstOrDefault();
-        _currency = last?.Amount.Currency ?? await SettingsRepository.GetBaseCurrencyAsync();
+        var baseCurrency = await SettingsRepository.GetBaseCurrencyAsync();
+        var inUse = await SettingsRepository.GetCurrenciesInUseAsync();
+        // La última moneda usada solo se propone si sigue en uso; si no, la base.
+        _currency = last is { } l && inUse.Contains(l.Amount.Currency) ? l.Amount.Currency : baseCurrency;
         _paymentMethodId = last?.PaymentMethodId;
         var now = DateTime.Now;
         (_date, _time) = (now.Date, new TimeSpan(now.Hour, now.Minute, 0));

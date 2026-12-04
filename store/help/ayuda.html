@@ -52,7 +52,7 @@
       <article class="card">
         <a class="lang" href="help.html" hreflang="en">English</a>
         <h1>Ayuda de piRadar</h1>
-        <div class="meta">Actualizado: 3 de diciembre de 2026</div>
+        <div class="meta">Actualizado: 4 de diciembre de 2026</div>
         <p>Gu&#237;a r&#225;pida para usar piRadar: registrar movimientos, escanear recibos, entender tus an&#225;lisis y cuidar tus datos. Toca una pregunta del &#237;ndice para ir directo a ella.</p>
         <nav class="toc" aria-label="Contenido">
           <ul>
@@ -112,6 +112,7 @@
             <li class="sec"><a href="#ajustes">Ajustes</a>
               <ul>
                 <li><a href="#idioma-tema">&#191;C&#243;mo cambio el idioma, el tema o la moneda base?</a></li>
+                <li><a href="#monedas">&#191;Qu&#233; monedas puedo usar?</a></li>
                 <li><a href="#actualizar">&#191;C&#243;mo actualizo piRadar?</a></li>
               </ul>
             </li>
@@ -136,7 +137,7 @@
           <li>Toca <strong>Registrar</strong> en Inicio (o el bot&#243;n verde <strong>+</strong>) y anota tu primer gasto o ingreso.</li>
           <li>O toca <strong>Escanear</strong> y toma una foto de un recibo: piRadar propone el total, la fecha y el comercio, y t&#250; confirmas.</li>
           <li>Mira c&#243;mo va tu mes en <strong>Inicio</strong> y en <strong>An&#225;lisis</strong>.</li>
-          <li>En <strong>M&#225;s &gt; Ajustes</strong> elige el idioma, el tema y tu moneda base.</li>
+          <li>En <strong>M&#225;s &gt; Ajustes</strong> elige el idioma, el tema, tu moneda base y las <strong>Monedas que uso</strong>.</li>
           <li>En <strong>M&#225;s &gt; Respaldo</strong> crea tu primer respaldo cifrado y gu&#225;rdalo en un lugar seguro.</li>
         </ol>
         <p class="tip">No necesitas cuenta ni internet: todo se guarda cifrado en tu tel&#233;fono.</p>
@@ -146,7 +147,7 @@
         <ol>
           <li>Toca <strong>Registrar</strong> en Inicio, o el bot&#243;n verde <strong>+</strong> de la barra inferior.</li>
           <li>Elige <strong>Gasto</strong> o <strong>Ingreso</strong>.</li>
-          <li>Escribe el <strong>Monto</strong> y elige la moneda (COP o USD).</li>
+          <li>Escribe el <strong>Monto</strong> y elige la moneda (si usas m&#225;s de una).</li>
           <li>Elige la <strong>Categor&#237;a</strong> y, si quieres, el <strong>Medio de pago</strong>, la <strong>Fecha</strong> y la <strong>Hora</strong>.</li>
           <li>Opcional: <strong>Comercio</strong>, <strong>Descripci&#243;n</strong> y <strong>Notas</strong> para encontrar el movimiento despu&#233;s.</li>
           <li>Toca <strong>Guardar</strong>.</li>
@@ -252,7 +253,7 @@
           <li>Se abre la b&#250;squeda de <strong>Movimientos</strong> con esa categor&#237;a (y sus subcategor&#237;as) o ese medio de pago, del primer al &#250;ltimo d&#237;a del periodo. Puedes cambiar los filtros ah&#237; mismo.</li>
           <li>Toca la flecha de arriba para volver a <strong>An&#225;lisis</strong>.</li>
         </ol>
-        <p class="tip">Si tienes movimientos en dos monedas, la b&#250;squeda los muestra todos, con los totales de cada moneda por separado.</p>
+        <p class="tip">Si tienes movimientos en varias monedas, la b&#250;squeda los muestra todos, con los totales de cada moneda por separado.</p>
         <h3 id="saldo-inicial">&#191;Qu&#233; es el saldo inicial?</h3>
         <ol>
           <li>Es lo que te qued&#243; de todos los periodos anteriores (ingresos menos gastos), por moneda.</li>
@@ -261,14 +262,14 @@
         </ol>
         <h3 id="todo-en-moneda-base">&#191;C&#243;mo veo todo en una sola moneda?</h3>
         <ol>
-          <li>En <strong>An&#225;lisis</strong>, si tienes movimientos en dos monedas, elige <strong>Todo en</strong> y tu moneda base.</li>
-          <li>Para convertir, piRadar usa las tasas que t&#250; ingresaste en <strong>M&#225;s &gt; Tasas de cambio</strong>.</li>
+          <li>En <strong>An&#225;lisis</strong>, si tienes movimientos en varias monedas, elige <strong>Todo en</strong> y tu moneda base.</li>
+          <li>Para convertir, piRadar usa las tasas que t&#250; ingresaste en <strong>M&#225;s &gt; Tasas de cambio</strong>. Necesitas una tasa de cada moneda a tu moneda base.</li>
           <li>Los movimientos sin tasa para su fecha quedan fuera del total y se avisa; toca <strong>Agregar tasa</strong> para completarla.</li>
         </ol>
         <h3 id="tasas">&#191;C&#243;mo ingreso una tasa de cambio?</h3>
         <ol>
           <li>Ve a <strong>M&#225;s &gt; Tasas de cambio</strong> y toca <strong>+</strong>.</li>
-          <li>Elige las monedas <strong>De</strong> y <strong>A</strong>, escribe la tasa y la fecha en <strong>Aplica desde</strong>.</li>
+          <li>Elige las monedas <strong>De</strong> y <strong>A</strong> (solo aparecen las de <strong>Monedas que uso</strong>), escribe la tasa y la fecha en <strong>Aplica desde</strong>.</li>
           <li>Toca <strong>Guardar</strong>. Cada movimiento usa la &#250;ltima tasa con fecha igual o anterior a la suya.</li>
         </ol>
         <p class="tip">Las tasas solo se usan en la vista consolidada; los totales por moneda no cambian.</p>
@@ -333,8 +334,16 @@
           <li>Ve a <strong>M&#225;s &gt; Ajustes</strong>.</li>
           <li>En <strong>Idioma</strong> elige espa&#241;ol, ingl&#233;s o <strong>Igual que el sistema</strong>.</li>
           <li>En <strong>Tema</strong> elige <strong>Claro</strong>, <strong>Oscuro</strong> o el del sistema.</li>
-          <li>En <strong>Moneda base</strong> elige la moneda en la que quieres ver los totales consolidados.</li>
+          <li>En <strong>Moneda base</strong> elige la moneda en la que quieres ver los totales consolidados (entre las de <strong>Monedas que uso</strong>).</li>
           <li>En <strong>T&#237;tulo de inicio</strong> puedes cambiar el t&#237;tulo de la pantalla de Inicio, y <strong>Restablecer</strong> lo devuelve al original.</li>
+        </ol>
+        <h3 id="monedas">&#191;Qu&#233; monedas puedo usar?</h3>
+        <ol>
+          <li>La primera vez, piRadar empieza con la moneda de tu pa&#237;s (que tambi&#233;n queda como moneda base).</li>
+          <li>Ve a <strong>M&#225;s &gt; Ajustes</strong> y, en <strong>Monedas que uso</strong>, marca las que necesites: peso colombiano (COP), d&#243;lar estadounidense (USD), euro (EUR), libra esterlina (GBP), d&#243;lar australiano (AUD), yuan chino (CNY), yen japon&#233;s (JPY) y nuevo s&#233;quel (ILS).</li>
+          <li>Solo las monedas marcadas aparecen al registrar movimientos, importar y crear tasas de cambio.</li>
+          <li>La moneda base y las que ya tienen movimientos no se pueden quitar.</li>
+          <li>Para ver todo en una sola moneda necesitas una tasa de cada moneda a tu moneda base, en <strong>M&#225;s &gt; Tasas de cambio</strong>.</li>
         </ol>
         <h3 id="actualizar">&#191;C&#243;mo actualizo piRadar?</h3>
         <ol>

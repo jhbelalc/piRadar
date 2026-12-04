@@ -59,6 +59,20 @@ internal sealed class SettingsRepository(DatabaseHost host) : RepositoryBase(hos
         return [baseCurrency, .. set.Where(c => c != baseCurrency).OrderBy(c => (int)c)];
     }
 
+    public async Task<IReadOnlyList<Currency>> GetCurrenciesWithTransactionsAsync()
+    {
+        var set = new HashSet<Currency>();
+        foreach (var code in await Connection.QueryScalarsAsync<string>("""SELECT DISTINCT "Currency" FROM "Transactions" """))
+        {
+            if (TryParseCurrency(code, out var used))
+            {
+                set.Add(used);
+            }
+        }
+
+        return [.. set.OrderBy(c => (int)c)];
+    }
+
     public async Task SetCurrenciesInUseAsync(IEnumerable<Currency> currencies)
     {
         ArgumentNullException.ThrowIfNull(currencies);
