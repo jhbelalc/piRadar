@@ -105,6 +105,16 @@ public class MoneyEuroPoundTests
         Assert.Equal(new Money(1280, Currency.JPY), Money.FromDecimal(1280m, Currency.JPY));
     }
 
+    [Fact]
+    public void Yen_with_decimals_names_the_currency_while_pesos_keep_their_text()
+    {
+        using var _ = AppLocale.Use(AppLanguage.English);
+        Assert.False(MoneyParser.TryParse("12.5", Currency.JPY, out var _m, out var error));
+        Assert.Equal("Japanese yen has no decimals.", error);
+        Assert.False(MoneyParser.TryParse("12.5", Currency.COP, out var _n, out var cop));
+        Assert.Equal("Colombian pesos have no cents.", cop);
+    }
+
     [Theory]
     [InlineData("A$12.50", Currency.AUD, 1250)]
     [InlineData("12,50 AUD", Currency.AUD, 1250)]

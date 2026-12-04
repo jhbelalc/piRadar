@@ -484,7 +484,7 @@ public static partial class ReceiptParser
     [GeneratedRegex(@"(?<![\d.])(?<num>\d{2,3}\.\d{3}\.\d{3}|\d{9})\s?-\s?(?<dv>\d|[LI]\b)(?!\d)")]
     private static partial Regex NitWithoutKeyword();
 
-    [GeneratedRegex(@"\b(?:COP|USD|US|MXN|EUR|GBP)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(?:COP|USD|US|MXN|EUR|GBP|AUD|CNY|JPY|ILS|RMB|NIS)\b", RegexOptions.IgnoreCase)]
     private static partial Regex CurrencyCode();
 
     [GeneratedRegex(@"NIT\s?/\s?C\.?\s?C|C\.?\s?C\.?\s?/\s?NIT")]
@@ -529,13 +529,15 @@ public static partial class ReceiptParser
             return fallback == Currency.CNY ? Currency.CNY : Currency.JPY;
         }
 
-        if (lines.Any(l => l.Folded.Contains("A$", StringComparison.Ordinal) || AudCode().IsMatch(l.Folded)))
+        // "US$"/"U$S" solo si no van pegados a una letra: "PLUS$ 5.000" no es un recibo en dólares.
+        var explicitUsd = lines.Any(l => UsdSign().IsMatch(l.Folded) || UsdCode().IsMatch(l.Folded));
+
+        // "A$" solo si no va pegado a una letra: "VISA$", "PROPINA$" o "CA$" no son dólares australianos.
+        if (!explicitUsd && lines.Any(l => AustralianSign().IsMatch(l.Folded) || AudCode().IsMatch(l.Folded)))
         {
             return Currency.AUD;
         }
 
-        var explicitUsd = lines.Any(l => l.Folded.Contains("US$", StringComparison.Ordinal)
-            || l.Folded.Contains("U$S", StringComparison.Ordinal) || UsdCode().IsMatch(l.Folded));
         // Con AUD de respaldo, "$" y las palabras en inglés son dólares australianos: solo lo explícito es USD.
         var usd = explicitUsd
             || (fallback != Currency.AUD
@@ -571,6 +573,12 @@ public static partial class ReceiptParser
 
     [GeneratedRegex(@"\bJPY\b")]
     private static partial Regex JpyCode();
+
+    [GeneratedRegex(@"(?<!\p{L})U(?:S\$|\$S)")]
+    private static partial Regex UsdSign();
+
+    [GeneratedRegex(@"(?<!\p{L})A\$")]
+    private static partial Regex AustralianSign();
 
     [GeneratedRegex(@"\bAUD\b")]
     private static partial Regex AudCode();

@@ -37,7 +37,9 @@ public static class MoneyParser
         if (decimal.Round(value, scale) != value)
         {
             error = scale == 0
-                ? AppLocale.Pick("Los pesos no llevan centavos.", "Colombian pesos have no cents.")
+                ? currency == Currency.COP
+                    ? AppLocale.Pick("Los pesos no llevan centavos.", "Colombian pesos have no cents.")
+                    : AppLocale.Pick($"{currency.DisplayName()} no lleva decimales.", $"{currency.DisplayName()} has no decimals.")
                 : AppLocale.Pick($"Máximo {scale} decimales.", $"At most {scale} decimals.");
             return false;
         }

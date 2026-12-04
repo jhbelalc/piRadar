@@ -35,12 +35,22 @@ internal sealed class SettingsRepository(DatabaseHost host) : RepositoryBase(hos
 
     public async Task SetBaseCurrencyAsync(Currency currency)
     {
-        var stored = await ReadStoredCurrenciesAsync();
-        await SetAsync(AppSettingKeys.BaseCurrency, currency.ToString());
-        if (!stored.Contains(currency))
+        // Una sola transacción: la base nueva y la lista de monedas cambian juntas.
+        await InTransactionAsync(db =>
         {
-            await WriteCurrenciesAsync([.. stored, currency]);
-        }
+            var stored = ReadStoredCurrencies(db.Find<AppSettingRecord>(AppSettingKeys.Currencies)?.Value);
+            db.InsertOrReplace(new AppSettingRecord { Key = AppSettingKeys.BaseCurrency, Value = currency.ToString() });
+            if (!stored.Contains(currency))
+            {
+                db.InsertOrReplace(new AppSettingRecord
+                {
+                    Key = AppSettingKeys.Currencies,
+                    Value = string.Join(',', stored.Append(currency).Select(c => c.ToString())),
+                });
+            }
+
+            return 0;
+        });
     }
 
     public async Task<IReadOnlyList<Currency>> GetCurrenciesInUseAsync()
@@ -93,13 +103,19 @@ internal sealed class SettingsRepository(DatabaseHost host) : RepositoryBase(hos
 
     public async Task ApplyInitialCurrencyAsync(Currency currency)
     {
-        await SetAsync(AppSettingKeys.BaseCurrency, currency.ToString());
-        await WriteCurrenciesAsync([currency]);
+        await InTransactionAsync(db =>
+        {
+            db.InsertOrReplace(new AppSettingRecord { Key = AppSettingKeys.BaseCurrency, Value = currency.ToString() });
+            db.InsertOrReplace(new AppSettingRecord { Key = AppSettingKeys.Currencies, Value = currency.ToString() });
+            return 0;
+        });
     }
 
-    private async Task<List<Currency>> ReadStoredCurrenciesAsync()
+    private async Task<List<Currency>> ReadStoredCurrenciesAsync() =>
+        ReadStoredCurrencies(await GetAsync(AppSettingKeys.Currencies));
+
+    private static List<Currency> ReadStoredCurrencies(string? value)
     {
-        var value = await GetAsync(AppSettingKeys.Currencies);
         if (value is null)
         {
             return [Currency.COP, Currency.USD];

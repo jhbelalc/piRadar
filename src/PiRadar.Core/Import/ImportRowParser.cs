@@ -133,8 +133,8 @@ public static partial class ImportRowParser
 
             if (mode == AmountMode.IncomeExpense)
             {
-                if (!ReadOptionalAmount(colIncome is { } ci ? row[ci] : default, out var inc, out var incCur, out var incBad)
-                    || !ReadOptionalAmount(colExpense is { } ce ? row[ce] : default, out var exp, out var expCur, out var expBad))
+                if (!ReadOptionalAmount(colIncome is { } ci ? row[ci] : default, out var inc, out var incCur, out var incBad, options.DefaultCurrency)
+                    || !ReadOptionalAmount(colExpense is { } ce ? row[ce] : default, out var exp, out var expCur, out var expBad, options.DefaultCurrency))
                 {
                     Fail("el monto no es válido.", "the amount is not valid.");
                     continue;
@@ -155,7 +155,7 @@ public static partial class ImportRowParser
             }
             else
             {
-                if (!ReadOptionalAmount(row[colAmount!.Value], out var value, out detected, out _))
+                if (!ReadOptionalAmount(row[colAmount!.Value], out var value, out detected, out _, options.DefaultCurrency))
                 {
                     Fail("el monto no es válido.", "the amount is not valid.");
                     continue;
@@ -188,11 +188,12 @@ public static partial class ImportRowParser
             if (colCurrency is { } cc && !IsBlank(row[cc]))
             {
                 var raw = row[cc].ToDisplayString();
-                if (ReadCurrency(raw) is { } parsed) currency = parsed;
+                if (ReadCurrency(raw, options.DefaultCurrency) is { } parsed) currency = parsed;
                 else
                 {
                     var shown = ImportText.Clean(raw) ?? raw;
-                    Fail($"la moneda {shown} no es COP ni USD.", $"the currency {shown} is neither COP nor USD.");
+                    Fail($"la moneda {shown} no es una moneda compatible (COP, USD, EUR, GBP, AUD, CNY, JPY, ILS).",
+                        $"the currency {shown} is not a supported currency (COP, USD, EUR, GBP, AUD, CNY, JPY, ILS).");
                     continue;
                 }
             }
@@ -450,17 +451,18 @@ public static partial class ImportRowParser
     /// <c>US$</c>/<c>USD</c>/<c>COP</c>.
     /// </summary>
     private const string StripPattern =
-        "US\\$|A\\$|CN¥|USD|COP|EUR|GBP|(?<![A-Z])(?:AUD|CNY|RMB|JPY|ILS|NIS)(?![A-Z])";
+        "US\\$|(?<![A-Z])A\\$|CN¥|USD|COP|EUR|GBP|(?<![A-Z])(?:AUD|CNY|RMB|JPY|ILS|NIS)(?![A-Z])";
 
-    internal static bool ParseAmount(string text, out decimal value, out Currency? currency)
+    internal static bool ParseAmount(string text, out decimal value, out Currency? currency, Currency defaultCurrency = Currency.COP)
     {
         value = 0;
         currency = null;
         var s = text;
         if (Regex.IsMatch(s, "US\\$|USD", RegexOptions.IgnoreCase)) currency = Currency.USD;
-        else if (Regex.IsMatch(s, "A\\$|(?<![A-Z])AUD(?![A-Z])", RegexOptions.IgnoreCase)) currency = Currency.AUD;
+        else if (Regex.IsMatch(s, "(?<![A-Z])A\\$|(?<![A-Z])AUD(?![A-Z])", RegexOptions.IgnoreCase)) currency = Currency.AUD;
         else if (Regex.IsMatch(s, "CN¥|元|(?<![A-Z])(?:CNY|RMB)(?![A-Z])", RegexOptions.IgnoreCase)) currency = Currency.CNY;
-        else if (Regex.IsMatch(s, "円|¥|(?<![A-Z])JPY(?![A-Z])", RegexOptions.IgnoreCase)) currency = Currency.JPY;
+        else if (Regex.IsMatch(s, "円|(?<![A-Z])JPY(?![A-Z])", RegexOptions.IgnoreCase)) currency = Currency.JPY;
+        else if (s.Contains('¥')) currency = defaultCurrency == Currency.CNY ? Currency.CNY : Currency.JPY;
         else if (Regex.IsMatch(s, "₪|(?<![A-Z])(?:ILS|NIS)(?![A-Z])", RegexOptions.IgnoreCase)) currency = Currency.ILS;
         else if (Regex.IsMatch(s, "COP", RegexOptions.IgnoreCase)) currency = Currency.COP;
         else if (Regex.IsMatch(s, "€|EUR", RegexOptions.IgnoreCase)) currency = Currency.EUR;
@@ -490,7 +492,7 @@ public static partial class ImportRowParser
     }
 
     /// <summary>Vacío ⇒ ok con valor null; número o texto de monto ⇒ ok; otra cosa ⇒ false.</summary>
-    private static bool ReadOptionalAmount(CellValue cell, out decimal? value, out Currency? currency, out bool bad)
+    private static bool ReadOptionalAmount(CellValue cell, out decimal? value, out Currency? currency, out bool bad, Currency defaultCurrency)
     {
         value = null;
         currency = null;
@@ -501,7 +503,7 @@ public static partial class ImportRowParser
             case CellKind.Number:
                 value = cell.Number;
                 return true;
-            case CellKind.Text when ParseAmount(cell.Text!, out var v, out currency):
+            case CellKind.Text when ParseAmount(cell.Text!, out var v, out currency, defaultCurrency):
                 value = v;
                 return true;
             default:
@@ -510,15 +512,16 @@ public static partial class ImportRowParser
         }
     }
 
-    private static Currency? ReadCurrency(string raw)
+    private static Currency? ReadCurrency(string raw, Currency defaultCurrency)
     {
-        if (raw.Trim() == "$") return Currency.COP;
+        if (raw.Trim() == "$") return defaultCurrency is Currency.USD or Currency.AUD ? defaultCurrency : Currency.COP;
         if (raw.Trim() == "€") return Currency.EUR;
         if (raw.Trim() == "£") return Currency.GBP;
         var symbol = raw.Trim();
         if (symbol.Equals("A$", StringComparison.OrdinalIgnoreCase)) return Currency.AUD;
         if (symbol.Equals("CN¥", StringComparison.OrdinalIgnoreCase) || symbol == "元") return Currency.CNY;
-        if (symbol is "¥" or "円") return Currency.JPY;
+        if (symbol == "円") return Currency.JPY;
+        if (symbol == "¥") return defaultCurrency == Currency.CNY ? Currency.CNY : Currency.JPY;
         if (symbol == "₪") return Currency.ILS;
         return ImportText.Key(raw) switch
         {

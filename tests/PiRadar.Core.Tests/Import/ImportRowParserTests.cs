@@ -196,6 +196,47 @@ public class ImportRowParserTests
     }
 
     [Fact]
+    public void Letters_before_the_dollar_sign_are_not_aud()
+    {
+        ImportRowParser.ParseAmount("CA$12.50", out _, out var currency);
+        Assert.NotEqual(Currency.AUD, currency);
+        Assert.True(ImportRowParser.ParseAmount("A$12.50", out _, out var aud));
+        Assert.Equal(Currency.AUD, aud);
+    }
+
+    [Fact]
+    public void Unsupported_currency_message_lists_the_supported_codes()
+    {
+        var m = Map(null, F.Date, F.Amount, F.Currency);
+        var p = Run([[new DateTime(2026, 8, 3), 10, "CHF"]], m);
+        Assert.Contains("COP, USD, EUR, GBP, AUD, CNY, JPY, ILS", Assert.Single(p.Errors).Message);
+    }
+
+    [Fact]
+    public void Bare_yen_sign_follows_a_yuan_default()
+    {
+        var m = Map(null, F.Date, F.Amount, F.Currency);
+        var d = new DateTime(2026, 8, 3);
+        Assert.Equal(Currency.CNY, Run([[d, 10, "¥"]], m, c: Currency.CNY).Rows[0].Amount.Currency);
+        Assert.Equal(Currency.JPY, Run([[d, 10, "¥"]], m, c: Currency.COP).Rows[0].Amount.Currency);
+        var ma = Map(null, F.Date, F.Amount);
+        Assert.Equal(Currency.CNY, Run([[d, "¥56"]], ma, c: Currency.CNY).Rows[0].Amount.Currency);
+        Assert.Equal(Currency.JPY, Run([[d, "¥56"]], ma, c: Currency.USD).Rows[0].Amount.Currency);
+    }
+
+    [Theory]
+    [InlineData(Currency.USD, Currency.USD)]
+    [InlineData(Currency.COP, Currency.COP)]
+    [InlineData(Currency.AUD, Currency.AUD)]
+    [InlineData(Currency.EUR, Currency.COP)]
+    public void Bare_dollar_in_currency_column_follows_the_default(Currency defaultCurrency, Currency expected)
+    {
+        var m = Map(null, F.Date, F.Amount, F.Currency);
+        var p = Run([[new DateTime(2026, 8, 3), 10, "$"]], m, c: defaultCurrency);
+        Assert.Equal(expected, p.Rows[0].Amount.Currency);
+    }
+
+    [Fact]
     public void Currency_column_accepts_new_currency_names()
     {
         var m = Map(null, F.Date, F.Amount, F.Currency);

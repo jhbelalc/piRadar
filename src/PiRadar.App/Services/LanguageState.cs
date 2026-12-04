@@ -5,7 +5,7 @@ using PiRadar.Core.Domain;
 namespace PiRadar.App.Services;
 
 /// <summary>
-/// Idioma de la interfaz (Ajustes): "Sistema" sigue el del teléfono (inglés o español; cualquier otro cae en español),
+/// Idioma de la interfaz (Ajustes): "Sistema" sigue el del teléfono (español solo si el teléfono está en español; cualquier otro idioma cae en inglés),
 /// o se fija en español o inglés. Aplica el idioma a <see cref="AppLocale"/> y a la cultura de los hilos.
 /// </summary>
 public sealed class LanguageState(ISettingsRepository settings, ISystemNameLocalizer systemNames)

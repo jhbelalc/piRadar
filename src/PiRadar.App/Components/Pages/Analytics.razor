@@ -219,8 +219,10 @@
     {
         PeriodGranularity.Day => $"{DateLabels.Time(start)}–{DateLabels.Time(start.AddHours(1))}",
         PeriodGranularity.Year => DateLabels.MonthName(start.Month),
-        _ => IsEnglish
+        _ => UsesUsDates
             ? $"{DateLabels.DayName(start.DayOfWeek)}, {DateLabels.MonthAbbreviation(start.Month)} {start.Day}"
+            : IsEnglish
+            ? $"{DateLabels.DayName(start.DayOfWeek)}, {start.Day} {DateLabels.MonthAbbreviation(start.Month)}"
             : $"{DateLabels.DayName(start.DayOfWeek)} {start.Day} {DateLabels.MonthAbbreviation(start.Month)}",
     };
 

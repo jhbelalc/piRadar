@@ -108,11 +108,48 @@ public class EuroPoundReceiptTests
     }
 
     [Fact]
+    public void Letters_before_the_dollar_sign_are_not_an_australian_sign()
+    {
+        Assert.Equal(Currency.USD, ReceiptParser.Parse(["SHOP", "VISA$12.50", "TOTAL 12.50"], Today, Currency.USD).Currency);
+
+        var pizza = ReceiptParser.Parse(["SHOP", "PIZZA$5.00", "TOTAL USD 12.50"], Today, Currency.COP);
+        Assert.Equal(Currency.USD, pizza.Currency);
+
+        var colombian = ReceiptParser.Parse(["SUBTOTAL $ 50.000", "PROPINA$ 5.000", "TOTAL A PAGAR $ 55.000"], Today, Currency.COP);
+        Assert.Equal(Currency.COP, colombian.Currency);
+        Assert.Equal(new Money(55000, Currency.COP), colombian.Total);
+    }
+
+    [Fact]
+    public void Real_australian_sign_is_still_aud_and_explicit_usd_wins()
+    {
+        Assert.Equal(Currency.AUD, ReceiptParser.Parse(["CAFE", "Latte A$4.50", "TOTAL A$4.50"], Today, Currency.USD).Currency);
+        Assert.Equal(Currency.USD, ReceiptParser.Parse(["CAFE", "Latte A$4.50", "TOTAL USD 4.50"], Today, Currency.AUD).Currency);
+        Assert.Equal(Currency.USD, ReceiptParser.Parse(["CAFE", "Latte CA$4.50", "TOTAL US$ 4.50"], Today, Currency.AUD).Currency);
+    }
+
+    [Fact]
+    public void Amount_attached_to_letters_before_the_sign_is_still_read()
+    {
+        var found = AmountParser.Find("VISA$12.50");
+
+        Assert.Equal(12.50m, Assert.Single(found).Value);
+    }
+
+    [Fact]
     public void Receipt_without_clues_follows_a_euro_fallback()
     {
         var result = ReceiptParser.Parse(["CORNER CAFE", "Latte 4.50", "Muffin 3.25", "TOTAL 7.75"], Today, Currency.EUR);
 
         Assert.Equal(Currency.EUR, result.Currency);
         Assert.Equal(new Money(775, Currency.EUR), result.Total);
+    }
+
+    [Fact]
+    public void Us_sign_attached_to_a_word_does_not_make_the_receipt_usd()
+    {
+        var result = ReceiptParser.Parse(["SUBTOTAL $ 50.000", "BONO PLUS$ 5.000", "TOTAL A PAGAR $ 55.000"], Today, Currency.COP);
+
+        Assert.Equal(Currency.COP, result.Currency);
     }
 }

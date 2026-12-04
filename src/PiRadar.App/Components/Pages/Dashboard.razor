@@ -193,7 +193,7 @@
         }
 
         var month = DateLabels.MonthAbbreviation(last.Month);
-        if (IsEnglish)
+        if (UsesUsDates)
         {
             return last.Day == start.Day ? $"{month} {start.Day}" : $"{month} {start.Day}–{last.Day}";
         }

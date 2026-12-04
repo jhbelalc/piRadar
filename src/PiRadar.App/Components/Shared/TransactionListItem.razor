@@ -63,7 +63,7 @@
         var today = DateTime.Today;
         return date.Date == today ? Pick("Hoy", "Today")
             : date.Date == today.AddDays(-1) ? Pick("Ayer", "Yesterday")
-            : date.Year == today.Year ? (IsEnglish ? $"{DateLabels.MonthAbbreviation(date.Month)} {date.Day}" : $"{date.Day} {DateLabels.MonthAbbreviation(date.Month)}")
+            : date.Year == today.Year ? (UsesUsDates ? $"{DateLabels.MonthAbbreviation(date.Month)} {date.Day}" : $"{date.Day} {DateLabels.MonthAbbreviation(date.Month)}")
             : DateLabels.Short(date);
     }
 }
