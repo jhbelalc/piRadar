@@ -36,7 +36,7 @@ expense,budget,spending,receipt,scanner,income,money,finance,tracker,USD,categor
 piRadar is a personal finance app that keeps everything on your phone. No accounts, no cloud and no internet needed: your transactions, receipts and reports never leave your device.
 
 LOG IN SECONDS
-• Expenses and income in US dollars (USD) and Colombian pesos (COP).
+• Expenses and income in US dollars, Colombian pesos, euros, pounds sterling, Australian dollars, yuan, yen and new shekels.
 • Categories and subcategories with icons and colors, ready to use or made your way.
 • Payment methods: cash, cards, bank accounts, digital wallets like Venmo or Zelle, and your own.
 • Merchant, description and notes so you can find every transaction later.

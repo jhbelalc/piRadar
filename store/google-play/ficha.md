@@ -20,7 +20,7 @@ Registra gastos e ingresos, escanea recibos y analiza tu dinero. Sin nube.
 piRadar es una app de finanzas personales que guarda todo en tu teléfono. No hay cuentas, no hay nube y no necesita Internet: tus movimientos, tus recibos y tus análisis nunca salen del dispositivo.
 
 REGISTRA EN SEGUNDOS
-• Gastos e ingresos en pesos colombianos (COP) y dólares (USD).
+• Gastos e ingresos en pesos colombianos, dólares, euros, libras esterlinas, dólares australianos, yuanes, yenes y nuevos séqueles.
 • Categorías y subcategorías con ícono y color, listas para usar o hechas a tu medida.
 • Medios de pago: efectivo, tarjetas, cuentas bancarias, Nequi, Daviplata y los que agregues.
 • Comercio, descripción y notas para encontrar cada movimiento después.
