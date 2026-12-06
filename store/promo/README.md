@@ -33,3 +33,17 @@ PROMO=promo-dia.html node render.js es ~/Desktop/piRadar-un-dia-es.mp4 [--h]
 PROMO=promo-dia.html node render.js en stills/en --stills 5,17,36
 ```
 Sin voz; los textos en pantalla llevan el mensaje.
+
+# Video "8 monedas" (1.7)
+`promo-monedas.html` (45 s, 1080×1920; `?lang=en`, `?fmt=h` para 1920×1080). Logo con el radar dando un giro completo
+en 0,9 s → globo terráqueo; COP y USD con los países que las usan (principal primero, el resto en orden alfabético del
+idioma) iluminados en el globo, "¡Ahora 8 monedas!" y luego EUR, GBP, AUD, CNY, JPY e ILS con el mismo patrón. Solo
+países soberanos (con los microestados del euro); sin Zimbabue. Sin voz ni música.
+
+El globo usa `lib/` (no se versiona): d3-array, d3-geo, topojson-client y los países 50m de Natural Earth (dominio público):
+```sh
+npm i puppeteer-core ffmpeg-static d3-geo d3-array topojson-client world-atlas && mkdir -p lib
+cp node_modules/d3-array/dist/d3-array.min.js node_modules/d3-geo/dist/d3-geo.min.js node_modules/topojson-client/dist/topojson-client.min.js lib/
+node -e 'require("fs").writeFileSync("lib/world-50m.js","window.WORLD="+JSON.stringify(require("world-atlas/countries-50m.json"))+";")'
+PROMO=promo-monedas.html node render.js es ~/Desktop/piRadar-1.7-monedas-es.mp4 [--h]
+```

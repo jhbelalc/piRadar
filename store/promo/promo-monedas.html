@@ -1,0 +1,347 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Video "piRadar 1.7: 8 monedas". Logo con el radar girando → globo terráqueo; COP y USD con sus países, luego
+     "¡Ahora 8 monedas!" y EUR, GBP, AUD, CNY, JPY, ILS con el mismo patrón. 1080×1920 (?fmt=h → 1920×1080), ?lang=en.
+     Necesita lib/ (d3-array, d3-geo, topojson-client y world-50m.js de Natural Earth): ver README.md. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#070320;font-family:-apple-system,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;color:#fff}
+body.h,body.h html{width:1920px;height:1080px}
+.abs{position:absolute}
+#stage{position:relative;width:100%;height:100%;overflow:hidden}
+canvas{position:absolute;left:0;top:0}
+/* intro */
+#intro{left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#intro svg{width:360px;height:360px;border-radius:82px;box-shadow:0 0 90px rgba(0,229,212,.55),0 30px 70px rgba(0,0,0,.5)}
+#intro .name{font-size:140px;font-weight:800;letter-spacing:-4px;margin-top:40px}
+#intro .ver{margin-top:14px;font-size:46px;font-weight:800;padding:12px 40px;border-radius:50px;background:linear-gradient(90deg,#FFD400,#FF8A00);color:#2b1600}
+/* brand */
+#brand{left:44px;top:44px;display:flex;align-items:center;gap:16px;font-size:36px;font-weight:800}
+#brand svg{width:64px;height:64px;border-radius:15px}
+#brand span{font-size:26px;font-weight:800;padding:4px 14px;border-radius:20px;background:#FFD400;color:#2b1600}
+/* captions */
+#cap{left:40px;right:40px;top:150px;text-align:center;font-size:64px;font-weight:800;letter-spacing:-1px;line-height:1.1;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+#cap b{background:linear-gradient(90deg,#FFD400,#FF2FB3,#00E5D4);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% 100%}
+/* currency cards */
+.ccard{position:absolute;left:50px;width:980px;top:290px;border-radius:44px;padding:30px 36px 34px;background:rgba(10,6,40,.64);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:4px solid var(--c)}
+.chead{display:flex;align-items:center;gap:28px}
+.sym{flex:none;min-width:120px;height:120px;padding:0 18px;border-radius:60px;background:var(--c);color:#14062a;font-size:70px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.code{font-size:84px;font-weight:900;letter-spacing:3px;color:var(--c);line-height:1}
+.cname{font-size:34px;font-weight:600;opacity:.88;margin-top:6px}
+.main{font-size:60px;font-weight:800;margin-top:24px;letter-spacing:-.5px;display:inline-block;transform-origin:0 50%}
+.others{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.chip{font-size:30px;font-weight:650;padding:8px 18px;border-radius:30px;background:rgba(255,255,255,.1);border:2px solid var(--c);white-space:nowrap}
+/* tally */
+#tally{left:0;right:0;top:1800px;display:flex;justify-content:center;gap:12px}
+#tally div{width:112px;height:66px;border-radius:33px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;letter-spacing:1px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.15)}
+/* transition */
+#burst{left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:900;line-height:.95;text-shadow:0 10px 50px rgba(0,0,0,.6)}
+#burst .l1{font-size:120px;letter-spacing:-2px}
+#burst .n{font-size:400px;letter-spacing:-10px;background:linear-gradient(180deg,#FFD400,#FF8A00 45%,#FF2FB3);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 40px rgba(255,138,0,.7))}
+#burst .l3{font-size:140px;letter-spacing:-3px;background:linear-gradient(90deg,#00E5D4,#7CFF4F,#FFD400,#FF2FB3,#2F7BFF);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+/* final grid */
+#grid{left:50px;width:980px;top:300px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+#grid div{height:200px;border-radius:40px;background:var(--c);color:#14062a;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 40px var(--g)}
+#grid b{font-size:80px;font-weight:900;line-height:1}
+#grid i{font-style:normal;font-size:40px;font-weight:900;letter-spacing:2px;margin-top:8px}
+#gsub{left:50px;width:980px;top:780px;text-align:center;font-size:46px;font-weight:700;line-height:1.25;text-shadow:0 4px 24px rgba(0,0,0,.7)}
+/* end card */
+#end{inset:0;background:linear-gradient(160deg,#5B12C8 0%,#0E5FD8 45%,#00A896 100%);text-align:center;display:flex;flex-direction:column;align-items:center}
+#end svg{width:300px;height:300px;border-radius:68px;margin-top:330px;box-shadow:0 30px 70px rgba(0,0,0,.35)}
+#end .name{font-size:130px;font-weight:800;letter-spacing:-3px;margin-top:20px}
+#end .ver{margin-top:10px;background:#FFD400;color:#2b1600;font-weight:800;font-size:40px;padding:12px 34px;border-radius:40px}
+#end .tag{font-size:58px;font-weight:800;line-height:1.15;margin:70px 90px 0;letter-spacing:-.5px}
+#end .sub{font-size:38px;opacity:.9;margin:34px 110px 0;line-height:1.35}
+#end .store{margin-top:80px;border:3px solid rgba(255,255,255,.85);border-radius:60px;padding:24px 52px;font-size:38px;font-weight:700}
+#end .dev{position:absolute;left:0;right:0;bottom:90px;font-size:30px;opacity:.8}
+/* landscape */
+body.h #cap{left:1080px;right:40px;top:50px;font-size:52px}
+body.h .ccard{left:1100px;width:780px;top:150px;padding:22px 28px 26px}
+body.h .others{gap:9px;margin-top:14px}
+body.h .chead{gap:22px}
+body.h .code{font-size:64px}
+body.h .sym{min-width:96px;height:96px;font-size:54px}
+body.h .main{font-size:46px;margin-top:16px}
+body.h .chip{font-size:25px;padding:6px 13px}
+body.h #tally{left:1080px;right:40px;top:985px;gap:10px}
+body.h #tally div{width:86px;height:56px;font-size:23px}
+body.h #burst .l1{font-size:96px}
+body.h #burst .n{font-size:300px}
+body.h #burst .l3{font-size:112px}
+body.h #grid{left:1100px;width:780px;top:200px;gap:18px}
+body.h #grid div{height:170px}
+body.h #grid b{font-size:66px}
+body.h #grid i{font-size:34px}
+body.h #gsub{left:1100px;width:780px;top:600px;font-size:40px}
+body.h #intro svg{width:300px;height:300px;border-radius:68px}
+body.h #intro .name{font-size:120px;margin-top:26px}
+body.h #end{justify-content:center}
+body.h #end svg{margin-top:0;width:210px;height:210px;border-radius:48px}
+body.h #end .name{font-size:100px;margin-top:10px}
+body.h #end .tag{margin-top:36px;font-size:50px}
+body.h #end .sub{margin-top:18px;font-size:34px}
+body.h #end .store{margin-top:40px;font-size:34px;padding:18px 44px}
+body.h #end .dev{bottom:40px}
+</style>
+<script src="lib/d3-array.min.js"></script>
+<script src="lib/d3-geo.min.js"></script>
+<script src="lib/topojson-client.min.js"></script>
+<script src="lib/world-50m.js"></script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="g"></canvas>
+  <div id="cards"></div>
+  <div id="grid" class="abs"></div>
+  <div id="gsub" class="abs"></div>
+  <div id="tally" class="abs"></div>
+  <div id="cap" class="abs"></div>
+  <div id="brand" class="abs"></div>
+  <div id="burst" class="abs"><div class="l1" id="b1"></div><div class="n" id="bn">8</div><div class="l3" id="b3"></div></div>
+  <canvas id="fx"></canvas>
+  <div id="intro" class="abs"><svg id="ilogo" viewBox="0 0 456 456"></svg><div class="name">piRadar</div><div class="ver" id="iver"></div></div>
+  <div id="end" class="abs"><svg id="elogo" viewBox="0 0 456 456"></svg><div class="name">piRadar</div><div class="ver" id="ever"></div>
+    <div class="tag" id="etag"></div><div class="sub" id="esub"></div><div class="store" id="estore"></div><div class="dev">Belvicto · belvicto.com</div></div>
+</div>
+<script>
+const Q = new URLSearchParams(location.search), EN = Q.get('lang') === 'en', H = Q.get('fmt') === 'h';
+const P = (es, en) => EN ? en : es, $ = id => document.getElementById(id);
+if (H) document.body.classList.add('h');
+const W = H ? 1920 : 1080, HH = H ? 1080 : 1920;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
+const easeIO = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2, easeOut = x => 1 - Math.pow(1 - x, 3);
+const back = x => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const seg = (t, a, b, f = easeOut) => f(clamp((t - a) / (b - a)));
+const show = (el, op, tr) => { el.style.opacity = op; el.style.visibility = op > 0.001 ? 'visible' : 'hidden'; if (tr !== undefined) el.style.transform = tr; };
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const flag = iso => String.fromCodePoint(...[...iso].map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
+const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+
+// ---------------- countries: [iso, es, en, map name (null = only a dot), lon, lat, dot] ----------------
+const C = {
+  CO: ['Colombia', 'Colombia', 'Colombia', -74, 4.5], US: ['Estados Unidos', 'United States', 'United States of America', -98, 39],
+  EC: ['Ecuador', 'Ecuador', 'Ecuador', -78.5, -1.5], SV: ['El Salvador', 'El Salvador', 'El Salvador', -88.9, 13.7],
+  MH: ['Islas Marshall', 'Marshall Islands', 'Marshall Is.', 168.7, 7.1, 1], FM: ['Micronesia', 'Micronesia', 'Micronesia', 158.2, 6.9, 1],
+  PW: ['Palaos', 'Palau', 'Palau', 134.6, 7.5, 1], PA: ['Panamá', 'Panama', 'Panama', -80.1, 8.5], TL: ['Timor Oriental', 'Timor-Leste', 'Timor-Leste', 125.7, -8.8],
+  DE: ['Alemania', 'Germany', 'Germany', 10.4, 51.2], AD: ['Andorra', 'Andorra', 'Andorra', 1.6, 42.5, 1], AT: ['Austria', 'Austria', 'Austria', 14.5, 47.5],
+  BE: ['Bélgica', 'Belgium', 'Belgium', 4.5, 50.6], BG: ['Bulgaria', 'Bulgaria', 'Bulgaria', 25.5, 42.7], CY: ['Chipre', 'Cyprus', 'Cyprus', 33.2, 35.0],
+  VA: ['Ciudad del Vaticano', 'Vatican City', 'Vatican', 12.45, 41.9, 1], HR: ['Croacia', 'Croatia', 'Croatia', 15.9, 45.3],
+  SK: ['Eslovaquia', 'Slovakia', 'Slovakia', 19.7, 48.7], SI: ['Eslovenia', 'Slovenia', 'Slovenia', 14.8, 46.1], ES: ['España', 'Spain', 'Spain', -3.7, 40.3],
+  EE: ['Estonia', 'Estonia', 'Estonia', 25.5, 58.7], FI: ['Finlandia', 'Finland', 'Finland', 26, 64], FR: ['Francia', 'France', 'France', 2.3, 46.6],
+  GR: ['Grecia', 'Greece', 'Greece', 22, 39.3], IE: ['Irlanda', 'Ireland', 'Ireland', -8, 53.3], IT: ['Italia', 'Italy', 'Italy', 12.5, 42.8],
+  XK: ['Kosovo', 'Kosovo', 'Kosovo', 20.9, 42.6], LV: ['Letonia', 'Latvia', 'Latvia', 24.9, 56.9], LT: ['Lituania', 'Lithuania', 'Lithuania', 23.9, 55.3],
+  LU: ['Luxemburgo', 'Luxembourg', 'Luxembourg', 6.1, 49.8, 1], MT: ['Malta', 'Malta', 'Malta', 14.4, 35.9, 1], MC: ['Mónaco', 'Monaco', 'Monaco', 7.42, 43.74, 1],
+  ME: ['Montenegro', 'Montenegro', 'Montenegro', 19.3, 42.7], NL: ['Países Bajos', 'Netherlands', 'Netherlands', 5.3, 52.2],
+  PT: ['Portugal', 'Portugal', 'Portugal', -8.2, 39.6], SM: ['San Marino', 'San Marino', 'San Marino', 12.46, 43.94, 1],
+  GB: ['Reino Unido', 'United Kingdom', 'United Kingdom', -2, 54], AU: ['Australia', 'Australia', 'Australia', 134, -25],
+  KI: ['Kiribati', 'Kiribati', 'Kiribati', 173, 1.4, 1], NR: ['Nauru', 'Nauru', 'Nauru', 166.9, -0.5, 1], TV: ['Tuvalu', 'Tuvalu', null, 179.2, -8.5, 1],
+  CN: ['China', 'China', 'China', 104, 35], JP: ['Japón', 'Japan', 'Japan', 138, 36.5], IL: ['Israel', 'Israel', 'Israel', 34.9, 31.4],
+};
+const cname = iso => EN ? C[iso][1] : C[iso][0];
+const byName = iso => iso && C[iso][2];
+
+// ---------------- currencies and timeline ----------------
+// [code, symbol, color, es name, en name, main, others, cardIn, mainAt, othersAt, step, cardOut]
+const CUR = [
+  ['COP', '$', '#FFD400', 'Peso colombiano', 'Colombian peso', 'CO', [], 2.3, 2.8, 0, 0, 10.7],
+  ['USD', 'US$', '#7CFF4F', 'Dólar estadounidense', 'US dollar', 'US', ['EC', 'SV', 'MH', 'FM', 'PW', 'PA', 'TL'], 5.2, 5.7, 6.3, .5, 10.7],
+  ['EUR', '€', '#3D8BFF', 'Euro', 'Euro', 'DE', ['AD', 'AT', 'BE', 'BG', 'CY', 'VA', 'HR', 'SK', 'SI', 'ES', 'EE', 'FI', 'FR', 'GR', 'IE', 'IT', 'XK', 'LV', 'LT', 'LU', 'MT', 'MC', 'ME', 'NL', 'PT', 'SM'], 14.2, 14.7, 15.3, .17, 20.9],
+  ['GBP', '£', '#E040FB', 'Libra esterlina', 'Pound sterling', 'GB', [], 21.0, 21.5, 0, 0, 23.7],
+  ['AUD', 'A$', '#FF8A00', 'Dólar australiano', 'Australian dollar', 'AU', ['KI', 'NR', 'TV'], 23.8, 24.3, 25.0, .45, 27.5],
+  ['CNY', '¥', '#FF3B3B', 'Yuan chino', 'Chinese yuan', 'CN', [], 27.6, 28.1, 0, 0, 30.3],
+  ['JPY', '¥', '#FF7AB6', 'Yen japonés', 'Japanese yen', 'JP', [], 30.4, 30.9, 0, 0, 33.1],
+  ['ILS', '₪', '#00E5D4', 'Nuevo séquel israelí', 'Israeli new shekel', 'IL', [], 33.2, 33.7, 0, 0, 35.9],
+];
+const coll = new Intl.Collator(EN ? 'en' : 'es');
+CUR.forEach(c => c[6].sort((a, b) => coll.compare(cname(a), cname(b))));
+// lit[iso] = {t, color}
+const LIT = [];
+CUR.forEach(c => { LIT.push({ iso: c[5], t: c[8], color: c[2] }); c[6].forEach((iso, i) => LIT.push({ iso, t: c[9] + i * c[10], color: c[2] })); });
+
+// camera keyframes [t, lon, lat, zoom]
+const CAM = [[0, -40, 15, 1], [1.9, -50, 12, 1], [2.8, -74, 4.5, 1.55], [4.9, -76, 6, 1.6], [5.8, -98, 36, 1.2], [6.6, -95, 25, 1.1], [8.0, -150, 10, .95],
+  [10.6, -158, 8, .95], [13.4, 340, 35, .8], [14.6, 372, 57, 2.0], [20.6, 376, 56, 2.0], [21.6, 357, 54, 2.7], [23.6, 357, 54, 2.7], [24.6, 494, -25, 1.25],
+  [25.3, 512, -14, 1.05], [27.4, 512, -14, 1.05], [28.3, 464, 34, 1.4], [30.2, 466, 34, 1.4], [31.1, 498, 37, 2.0], [33.0, 498, 37, 2.0], [34.0, 395, 31.5, 4.0],
+  [35.8, 395, 31.5, 4.0], [37.0, 380, 25, .95], [40.8, 280, 10, .95], [46, 250, 10, .95]];
+function camAt(t) {
+  let i = 0; while (i < CAM.length - 2 && t >= CAM[i + 1][0]) i++;
+  const a = CAM[i], b = CAM[i + 1], k = easeIO(clamp((t - a[0]) / (b[0] - a[0])));
+  return { lon: lerp(a[1], b[1], k), lat: lerp(a[2], b[2], k), z: lerp(a[3], b[3], k) };
+}
+
+// ---------------- DOM ----------------
+function logoSVG(p) {
+  return `<defs><linearGradient id="${p}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00897B"/><stop offset="1" stop-color="#00594C"/></linearGradient>
+<linearGradient id="${p}sw" x1="228" y1="228" x2="300" y2="110" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFCA28" stop-opacity="0.05"/><stop offset="1" stop-color="#FFCA28" stop-opacity="0.6"/></linearGradient></defs>
+<rect width="456" height="456" fill="url(#${p}bg)"/><g id="${p}sweep"><path d="M228 228 L228 88 A140 140 0 0 1 349.24 158 Z" fill="url(#${p}sw)"/><line x1="228" y1="228" x2="349.24" y2="158" stroke="#fff" stroke-width="10" stroke-linecap="round"/></g>
+<circle cx="228" cy="228" r="140" fill="none" stroke="#fff" stroke-width="12"/><circle cx="228" cy="228" r="93" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="9"/><circle cx="228" cy="228" r="46" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="7"/>
+<circle id="${p}blip" cx="288" cy="142" r="17" fill="#FFCA28"/><circle cx="228" cy="228" r="12" fill="#fff"/>`;
+}
+$('ilogo').innerHTML = logoSVG('i'); $('elogo').innerHTML = logoSVG('e');
+$('iver').textContent = P('versión 1.7', 'version 1.7');
+$('brand').innerHTML = `<svg viewBox="0 0 456 456">${logoSVG('b')}</svg>piRadar <span>1.7</span>`;
+$('b1').textContent = P('¡Ahora', 'Now'); $('b3').textContent = P('monedas!', 'currencies!');
+$('ever').textContent = P('Novedad de la versión 1.7: 8 monedas', 'New in version 1.7: 8 currencies');
+$('etag').textContent = P('Tus finanzas, en tu moneda', 'Your money, in your currency');
+$('esub').textContent = P('Todo en tu teléfono, sin nube', 'Everything stays on your phone, no cloud');
+$('estore').textContent = P('Descárgala en tu tienda de apps', 'Get it on your app store');
+$('gsub').innerHTML = P('piRadar reconoce <b style="color:#FFD400">€, £, ₪, ¥…</b> en tus recibos', 'piRadar spots <b style="color:#FFD400">€, £, ₪, ¥…</b> on your receipts');
+
+const cards = CUR.map(c => {
+  const d = document.createElement('div'); d.className = 'ccard'; d.style.setProperty('--c', c[2]);
+  d.style.boxShadow = `0 0 50px ${hexA(c[2], .45)}, 0 20px 60px rgba(0,0,0,.5)`;
+  d.innerHTML = `<div class="chead"><div class="sym">${c[1]}</div><div><div class="code">${c[0]}</div><div class="cname">${EN ? c[4] : c[3]}</div></div></div>
+    <div class="main">${flag(c[5])} ${cname(c[5])}</div>${c[6].length ? `<div class="others">${c[6].map(iso => `<span class="chip">${flag(iso)} ${cname(iso)}</span>`).join('')}</div>` : ''}`;
+  $('cards').appendChild(d); return d;
+});
+// COP and USD stack: USD below COP
+cards[1].style.top = (cards[0].offsetTop + cards[0].offsetHeight + 24) + 'px';
+$('tally').innerHTML = CUR.map(c => `<div>${c[0]}</div>`).join('');
+$('grid').innerHTML = CUR.map(c => `<div style="--c:${c[2]};--g:${hexA(c[2], .55)}"><b>${c[1]}</b><i>${c[0]}</i></div>`).join('');
+
+// ---------------- globe ----------------
+const cv = $('g'), fx = $('fx'); [cv, fx].forEach(c => { c.width = W; c.height = HH; });
+const ctx = cv.getContext('2d'), fctx = fx.getContext('2d');
+const FEATS = topojson.feature(WORLD, WORLD.objects.countries).features, FC = { type: 'FeatureCollection', features: FEATS };
+const FBY = {}; FEATS.forEach(f => FBY[f.properties.name] = f);
+const proj = d3.geoOrthographic().clipAngle(90).precision(.4), path = d3.geoPath(proj, ctx), grat = d3.geoGraticule10();
+const GX = H ? 580 : 540, GY = H ? 560 : 1250, GR = H ? 400 : 470;
+const r0 = rng(7), STARS = Array.from({ length: 260 }, () => [r0() * W, r0() * HH, r0() * 2.2 + .4, r0() * 6.28, r0() * 2 + 1]);
+
+function drawBg(t) {
+  const g = ctx.createLinearGradient(0, 0, W * .3, HH); g.addColorStop(0, '#0d0638'); g.addColorStop(.55, '#1a0a4d'); g.addColorStop(1, '#05153d');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, HH);
+  [[.15, .2, '#FF2FB3', .32, 1.1], [.9, .35, '#00E5D4', .26, .8], [.5, .9, '#3D8BFF', .3, 1.3], [.85, .85, '#FF8A00', .18, .7]].forEach(([x, y, c, a, s], i) => {
+    const bx = W * x + Math.sin(t * .4 * s + i) * 80, by = HH * y + Math.cos(t * .3 * s + i) * 80, br = Math.max(W, HH) * .45;
+    const rg = ctx.createRadialGradient(bx, by, 0, bx, by, br); rg.addColorStop(0, hexA(c, a)); rg.addColorStop(1, hexA(c, 0));
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, HH);
+  });
+  STARS.forEach(([x, y, r, ph, sp]) => { ctx.globalAlpha = .35 + .45 * (.5 + .5 * Math.sin(t * sp + ph)); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.fill(); });
+  ctx.globalAlpha = 1;
+}
+
+function drawGlobe(t, scaleK) {
+  const cam = camAt(t), r = GR * cam.z * scaleK; if (r < 2) return;
+  proj.translate([GX, GY]).scale(r).rotate([-cam.lon, -cam.lat]);
+  // atmosphere
+  const ag = ctx.createRadialGradient(GX, GY, r * .92, GX, GY, r * 1.22);
+  ag.addColorStop(0, 'rgba(90,170,255,.6)'); ag.addColorStop(.4, 'rgba(120,80,255,.25)'); ag.addColorStop(1, 'rgba(120,80,255,0)');
+  ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(GX, GY, r * 1.22, 0, 6.29); ctx.fill();
+  // ocean
+  const og = ctx.createRadialGradient(GX - r * .35, GY - r * .4, r * .1, GX, GY, r);
+  og.addColorStop(0, '#4a2fb8'); og.addColorStop(.6, '#25137a'); og.addColorStop(1, '#100840');
+  ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = og; ctx.fill();
+  ctx.beginPath(); path(grat); ctx.strokeStyle = 'rgba(160,200,255,.10)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); path(FC); ctx.fillStyle = '#4a5a8c'; ctx.fill(); ctx.strokeStyle = 'rgba(220,230,255,.22)'; ctx.lineWidth = 1; ctx.stroke();
+  // lit countries
+  const center = [cam.lon, cam.lat];
+  LIT.forEach(l => {
+    if (t < l.t) return; const f = FBY[byName(l.iso)], k = seg(t, l.t, l.t + .6);
+    if (f) {
+      ctx.save(); ctx.beginPath(); path(f); ctx.shadowColor = l.color; ctx.shadowBlur = 18 + 40 * (1 - k); ctx.fillStyle = l.color; ctx.fill();
+      ctx.restore(); if (k < 1) { ctx.fillStyle = `rgba(255,255,255,${.75 * (1 - k)})`; ctx.fill(); }
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+  });
+  // 3D shading
+  const sg = ctx.createRadialGradient(GX - r * .45, GY - r * .5, r * .05, GX, GY, r * 1.05);
+  sg.addColorStop(0, 'rgba(255,255,255,.22)'); sg.addColorStop(.45, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(0,0,20,.55)');
+  ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = sg; ctx.fill();
+  // dots for tiny states and pulse rings
+  LIT.forEach(l => {
+    if (t < l.t) return; const c = C[l.iso], ll = [c[3], c[4]];
+    if (d3.geoDistance(ll, center) > 1.5) return;
+    const [x, y] = proj(ll), k = seg(t, l.t, l.t + .45, back);
+    if (c[5]) { ctx.save(); ctx.shadowColor = l.color; ctx.shadowBlur = 20; ctx.beginPath(); ctx.arc(x, y, 10 * k, 0, 6.29); ctx.fillStyle = l.color; ctx.fill(); ctx.restore();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+    const e = clamp((t - l.t) / 1.0);
+    if (e < 1) for (const d of [0, .25]) { const q = clamp(e - d); if (q <= 0) continue;
+      ctx.beginPath(); ctx.arc(x, y, 12 + 80 * easeOut(q), 0, 6.29); ctx.strokeStyle = hexA(l.color, 1 - q); ctx.lineWidth = 6 * (1 - q) + 1; ctx.stroke(); }
+  });
+}
+
+// ---------------- transition effects ----------------
+const r1 = rng(42), PAL = CUR.map(c => c[2]).concat(['#ffffff']);
+const CONF = Array.from({ length: 170 }, () => { const a = r1() * 6.283, v = 700 + r1() * 1500;
+  return { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 600, w: 14 + r1() * 16, h: 8 + r1() * 8, rot: r1() * 6.28, vr: (r1() - .5) * 18, c: PAL[Math.floor(r1() * PAL.length)], d: r1() * .25 }; });
+const BX = W / 2, BY = H ? HH / 2 : 960;
+function drawFx(t) {
+  fctx.clearRect(0, 0, W, HH);
+  if (t < 10.9 || t > 14.2) return;
+  CUR.forEach((c, i) => { const a = i / 8 * 6.283 - 1.2, k = seg(t, 11.0 + i * .04, 12.4 + i * .04), al = 1 - seg(t, 12.0, 12.8, x => x);
+    if (k <= 0 || al <= 0) return; const dist = k * (H ? 640 : 520);
+    fctx.save(); fctx.globalAlpha = al; fctx.translate(BX + Math.cos(a) * dist, BY + Math.sin(a) * dist * (H ? .75 : 1.3)); fctx.scale(.4 + k, .4 + k); fctx.rotate((k - 1) * .6);
+    fctx.font = '900 110px -apple-system, Helvetica'; fctx.textAlign = 'center'; fctx.textBaseline = 'middle'; fctx.shadowColor = c[2]; fctx.shadowBlur = 30; fctx.fillStyle = c[2]; fctx.fillText(c[1], 0, 0); fctx.restore(); });
+  CONF.forEach(p => { const dt = t - 11.05 - p.d; if (dt <= 0) return; const al = 1 - clamp((t - 13.4) / .8); if (al <= 0) return;
+    const x = BX + p.vx * dt * .9, y = BY + p.vy * dt + 700 * dt * dt;
+    fctx.save(); fctx.globalAlpha = al; fctx.translate(x, y); fctx.rotate(p.rot + p.vr * dt); fctx.scale(1, Math.cos(dt * 9 + p.rot)); fctx.fillStyle = p.c; fctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); fctx.restore(); });
+}
+
+// ---------------- captions ----------------
+const CAPS = [[2.0, 10.6, P('Empezamos con <b>2 monedas</b>', 'We started with <b>2 currencies</b>')],
+  [14.0, 35.9, P('<b>Nuevas</b> en piRadar 1.7', '<b>New</b> in piRadar 1.7')],
+  [36.1, 40.6, P('Elige <b>las que usas</b>', 'Pick <b>the ones you use</b>')]];
+
+window.DURATION = 45;
+window.seek = function (t) {
+  // intro: logo, radar sweep does a full turn in 0.9 s, then the globe grows out of it
+  const ik = seg(t, 0, .3, back), iout = seg(t, 1.15, 1.6, easeIO);
+  show($('intro'), clamp(ik) * (1 - iout), `scale(${(.6 + .4 * ik) * (1 + iout * .6)})`);
+  $('isweep').setAttribute('transform', `rotate(${360 * seg(t, .2, 1.1, easeIO)} 228 228)`);
+  $('iblip').setAttribute('r', 17 + 8 * Math.max(0, 1 - Math.abs(t - 1.1) * 5));
+  [...$('intro').children].slice(1).forEach((el, i) => { const k = seg(t, .15 + i * .12, .5 + i * .12, back); el.style.transform = `scale(${k})`; el.style.opacity = clamp(k); });
+
+  drawBg(t);
+  const gk = seg(t, 1.1, 1.85, back);
+  drawGlobe(t, gk);
+  if (t > 1.0 && t < 2.2) { const q = clamp((t - 1.0) / 1.0); ctx.beginPath(); ctx.arc(GX, GY, GR * (.3 + 1.2 * easeOut(q)), 0, 6.29);
+    ctx.strokeStyle = `rgba(0,229,212,${1 - q})`; ctx.lineWidth = 14 * (1 - q) + 2; ctx.stroke(); }
+  // darken under the big text and the final grid
+  const dim = Math.max(seg(t, 10.8, 11.2) * (1 - seg(t, 13.5, 14.0)) * .45, seg(t, 36.0, 36.5) * .35);
+  if (dim > 0) { ctx.fillStyle = `rgba(5,2,25,${dim})`; ctx.fillRect(0, 0, W, HH); }
+  drawFx(t);
+
+  show($('brand'), seg(t, 1.8, 2.3) * (1 - seg(t, 40.3, 40.6)));
+  // caption
+  const ci = CAPS.findIndex(c => t >= c[0] && t < c[1]), cap = $('cap');
+  if (ci >= 0) { const [a, b, txt] = CAPS[ci]; if (cap.dataset.i != ci) { cap.innerHTML = txt; cap.dataset.i = ci; }
+    const k = seg(t, a, a + .5, back); show(cap, clamp(k) * (1 - seg(t, b - .3, b, x => x)), `translateY(${(1 - k) * -40}px) scale(${.8 + .2 * k})`);
+    const bb = cap.querySelector('b'); if (bb) bb.style.backgroundPosition = `${(t * 40) % 200}% 0`; } else show(cap, 0);
+
+  // currency cards
+  CUR.forEach((c, i) => {
+    const d = cards[i], kin = seg(t, c[7], c[7] + .55, back), kout = seg(t, c[11] - .35, c[11], easeIO);
+    show(d, clamp(kin * 1.4) * (1 - kout), `translateX(${(1 - kin) * (i % 2 ? 160 : -160)}px) scale(${(.85 + .15 * kin) * (1 - .15 * kout)}) translateY(${-kout * 60}px)`);
+    const m = d.querySelector('.main'), mk = seg(t, c[8], c[8] + .45, back); m.style.transform = `scale(${mk})`; m.style.opacity = clamp(mk * 2);
+    m.style.textShadow = `0 0 ${30 * Math.max(0, 1 - (t - c[8]) / .8)}px ${c[2]}`;
+    d.querySelectorAll('.chip').forEach((ch, j) => { const a = c[9] + j * c[10], k = seg(t, a, a + .35, back);
+      ch.style.transform = `scale(${k}) translateY(${(1 - k) * 20}px)`; ch.style.opacity = clamp(k * 2);
+      const glow = Math.max(0, 1 - (t - a) / .6); ch.style.background = glow > 0 ? hexA(c[2], .15 + .5 * glow) : 'rgba(255,255,255,.1)'; });
+  });
+  // tally
+  const tv = seg(t, 2.2, 2.7) * (1 - seg(t, 35.8, 36.1));
+  show($('tally'), tv, `translateY(${(1 - tv) * 40}px)`);
+  [...$('tally').children].forEach((el, i) => { const c = CUR[i], k = seg(t, c[8], c[8] + .4, back), on = t >= c[8];
+    el.style.background = on ? c[2] : 'rgba(255,255,255,.08)'; el.style.color = on ? '#14062a' : 'rgba(255,255,255,.35)'; el.style.borderColor = on ? c[2] : 'rgba(255,255,255,.15)';
+    el.style.boxShadow = on ? `0 0 ${16 + 30 * Math.max(0, 1 - (t - c[8]) / .8)}px ${hexA(c[2], .7)}` : 'none'; el.style.transform = on ? `scale(${.7 + .3 * k})` : 'scale(.9)'; });
+  // big "Now 8 currencies" with a 2→8 count-up
+  const bk = seg(t, 10.9, 11.4, back), bo = seg(t, 13.6, 14.0, easeIO);
+  show($('burst'), clamp(bk * 1.5) * (1 - bo), `scale(${(.3 + .7 * bk) * (1 + bo * .4)}) rotate(${Math.sin(t * 7) * 1.5 * (1 - bo)}deg)`);
+  $('bn').textContent = String(Math.min(8, 2 + Math.floor(clamp((t - 11.1) / .8) * 6)));
+  $('bn').style.transform = `scale(${1 + .15 * Math.max(0, Math.sin((t - 11.1) / .8 * 6 * Math.PI)) * (t < 11.9 ? 1 : 0) + .08 * seg(t, 11.9, 12.1) * (1 - seg(t, 12.1, 12.4))})`;
+  $('b3').style.backgroundPosition = `${(t * 60) % 300}% 0`;
+  // final grid
+  [...$('grid').children].forEach((el, i) => { const k = seg(t, 36.3 + i * .12, 36.75 + i * .12, back), o = seg(t, 40.3, 40.6);
+    el.style.transform = `scale(${k * (1 - o * .3)}) rotate(${(1 - k) * 25}deg)`; el.style.opacity = clamp(k * 2) * (1 - o); });
+  const gs = seg(t, 37.6, 38.1); show($('gsub'), gs * (1 - seg(t, 40.3, 40.6)), `translateY(${(1 - gs) * 30}px)`);
+  // end card
+  const e = seg(t, 40.5, 41.1, easeIO);
+  show($('end'), e, `translateY(${(1 - e) * 120}px)`);
+  $('elogo').style.transform = `scale(${seg(t, 40.8, 41.4, back)})`;
+  $('esweep').setAttribute('transform', `rotate(${(t - 40.5) * 200} 228 228)`);
+  $('eblip').setAttribute('r', 17 + Math.sin(t * 6) * 4);
+  [['ever', 41.2], ['etag', 41.5], ['esub', 41.9], ['estore', 42.3]].forEach(([id, a]) => { const k = seg(t, a, a + .45, back); show($(id), clamp(k), `translateY(${(1 - k) * 40}px)`); });
+};
+seek(0);
+</script>
+</body></html>
