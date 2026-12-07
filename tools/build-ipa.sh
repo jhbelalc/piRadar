@@ -19,14 +19,14 @@ rm -rf src/PiRadar.App/obj/Release/net10.0-ios26.0 src/PiRadar.App/bin/Release/n
 # estos mismos permisos. Apple exige que su versión coincida con la de la app.
 ext=src/PiRadar.ShareExtension
 xcodebuild -project $ext/PiRadarShare.xcodeproj -target PiRadarShare -configuration Release -sdk iphoneos -quiet \
-    MARKETING_VERSION=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationDisplayVersion) \
-    CURRENT_PROJECT_VERSION=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationVersion)
+    MARKETING_VERSION=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationDisplayVersion | tail -n 1) \
+    CURRENT_PROJECT_VERSION=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationVersion | tail -n 1)
 codesign -d --entitlements - --xml $ext/build/Release-iphoneos/PiRadarShare.appex | plutil -convert xml1 -o $ext/build/PiRadarShare.entitlements -
 
 dotnet publish src/PiRadar.App "${props[@]}"
 
-version=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationDisplayVersion)
-code=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationVersion)
+version=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationDisplayVersion | tail -n 1)
+code=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationVersion | tail -n 1)
 ipa=$(ls -t src/PiRadar.App/bin/Release/net10.0-ios26.0/ios-arm64/publish/*.ipa | head -1)
 out=~/Desktop/piRadar-$version-$code.ipa
 cp "$ipa" "$out"

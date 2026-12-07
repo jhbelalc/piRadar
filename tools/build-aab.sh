@@ -15,8 +15,8 @@ export PIRADAR_KEYSTORE_PASS
 props=(-f net10.0-android -c Release -p:PiRadarPlayStore=true)
 dotnet publish src/PiRadar.App "${props[@]}"
 
-version=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationDisplayVersion)
-code=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationVersion)
+version=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationDisplayVersion | tail -n 1)
+code=$(dotnet build src/PiRadar.App "${props[@]}" -getProperty:ApplicationVersion | tail -n 1)
 aab=src/PiRadar.App/bin/Release/net10.0-android/publish/com.jhbelalc.piradar-Signed.aab
 cp "$aab" ~/Desktop/piRadar-$version-$code.aab
 echo "AAB: ~/Desktop/piRadar-$version-$code.aab"

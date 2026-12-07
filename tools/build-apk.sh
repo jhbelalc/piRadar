@@ -20,7 +20,7 @@ dotnet build src/PiRadar.App -f net10.0-android -c Release "$@"
 
 apk=src/PiRadar.App/bin/Release/net10.0-android/com.jhbelalc.piradar-Signed.apk
 if [[ $# -eq 0 ]]; then
-    version=$(dotnet build src/PiRadar.App -f net10.0-android -c Release -getProperty:ApplicationDisplayVersion)
+    version=$(dotnet build src/PiRadar.App -f net10.0-android -c Release -getProperty:ApplicationDisplayVersion | tail -n 1)
     cp "$apk" ~/Desktop/piRadar-$version.apk
     echo "APK: ~/Desktop/piRadar-$version.apk"
 else
