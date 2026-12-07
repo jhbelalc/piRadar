@@ -35,6 +35,12 @@ public static class MauiProgram
 		builder.Services.AddSingleton<TransactionsViewState>();
 		builder.Services.AddSingleton<AnalyticsViewState>();
 		builder.Services.AddSingleton<ScanState>();
+		builder.Services.AddSingleton<AppLockState>();
+#if IOS
+		builder.Services.AddSingleton<IDeviceAuthenticator, IosDeviceAuthenticator>();
+#elif ANDROID
+		builder.Services.AddSingleton<IDeviceAuthenticator, AndroidDeviceAuthenticator>();
+#endif
 		builder.Services.AddScoped<LinkOpener>();
 		builder.Services.AddScoped<CsvExportService>();
 

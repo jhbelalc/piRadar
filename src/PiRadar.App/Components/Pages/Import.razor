@@ -3,6 +3,7 @@
 @using PiRadar.Core.Analytics
 @using PiRadar.Core.Import
 @inject ISettingsRepository Settings
+@inject AppLockState AppLock
 @inject ICategoryRepository CategoryRepository
 @inject IPaymentMethodRepository PaymentMethodRepository
 @inject ITransactionRepository TransactionRepository
@@ -577,6 +578,7 @@
         FileResult? picked;
         try
         {
+            using var _ = AppLock.KeepUnlocked();
             picked = await FilePicker.Default.PickAsync(new PickOptions
             {
                 PickerTitle = Pick("Elige el archivo (.xlsx o .csv)", "Choose the file (.xlsx or .csv)"),

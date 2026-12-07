@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject ThemeState ThemeState
 @inject IJSRuntime JS
+@inject AppLockState AppLock
 
 <MudThemeProvider @ref="_themeProvider" Theme="AppTheme.Theme" IsDarkMode="IsDarkMode" ObserveSystemDarkModeChange="false" />
 <MudPopoverProvider />
@@ -9,7 +10,11 @@
 <MudSnackbarProvider />
 
 <DatabaseGate>
-    <AppShell>@Body</AppShell>
+    @* Bloqueada, la app sigue montada (no se pierde un formulario a medias) pero los lectores de pantalla no la ven. *@
+    <div inert="@AppLock.IsLocked" aria-hidden="@(AppLock.IsLocked ? "true" : null)" style="@(AppLock.IsLocked ? "visibility: hidden" : null)">
+        <AppShell>@Body</AppShell>
+    </div>
+    <LockScreen />
 </DatabaseGate>
 
 @code {
@@ -26,6 +31,7 @@
     protected override void OnInitialized()
     {
         ThemeState.Changed += OnThemeChanged;
+        AppLock.Changed += OnThemeChanged;
         ThemeState.ApplyCached();
     }
 
@@ -47,5 +53,9 @@
 
     private void OnThemeChanged() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => ThemeState.Changed -= OnThemeChanged;
+    public void Dispose()
+    {
+        ThemeState.Changed -= OnThemeChanged;
+        AppLock.Changed -= OnThemeChanged;
+    }
 }

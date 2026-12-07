@@ -8,6 +8,7 @@
 @inject CsvExportService CsvExport
 @inject ISettingsRepository SettingsRepository
 @inject IDialogService Dialogs
+@inject AppLockState AppLock
 @inject ISnackbar Snackbar
 @inject ThemeState ThemeState
 @inject HomeTitleState HomeTitleState
@@ -205,6 +206,7 @@
             // El archivo queda en la caché mientras se comparte (está cifrado igual); se borra en una próxima visita.
             var path = Path.Combine(FileSystem.CacheDirectory, $"piradar-{DateTime.Now:yyyy-MM-dd-HHmm}{BackupCrypto.FileExtension}");
             await File.WriteAllBytesAsync(path, file);
+            using var _ = AppLock.KeepUnlocked();
             await Share.Default.RequestAsync(new ShareFileRequest
             {
                 Title = Pick("Respaldo de piRadar", "piRadar backup"),
@@ -232,6 +234,7 @@
         try
         {
             // .piradar no es un tipo conocido por el sistema: se aceptan todos y el formato se valida al abrir.
+            using var _ = AppLock.KeepUnlocked();
             picked = await FilePicker.Default.PickAsync(new PickOptions
             {
                 PickerTitle = Pick("Elige el respaldo (.piradar)", "Choose the backup (.piradar)"),
@@ -290,6 +293,7 @@
             await Language.ReloadAfterRestoreAsync();
             await HomeTitleState.LoadAsync();
             Snackbar.Add(Pick("Respaldo restaurado.", "Backup restored."), Severity.Success);
+            AppLock.SkipLockOnNextLoad();
             Navigation.NavigateTo("", forceLoad: true);
         }
         catch (Exception ex)

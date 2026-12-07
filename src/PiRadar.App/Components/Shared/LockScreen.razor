@@ -1,0 +1,100 @@
+@implements IDisposable
+@inject AppLockState AppLock
+@inject IJSRuntime JS
+
+@* Cubre toda la app (también diálogos): AppShell sigue montado debajo para no perder un formulario a medias. *@
+@if (AppLock.IsLocked)
+{
+    <div id="lock-screen" class="lock-screen" role="dialog" aria-modal="true" aria-label="@Pick("piRadar está bloqueado", "piRadar is locked")">
+        <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="pa-6">
+            <RadarLogo Size="140" Spin="true" />
+            <MudText Typo="Typo.h4">piRadar</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                @Pick("Versión", "Version") @AppInfo.Current.VersionString (@AppInfo.Current.BuildString)
+            </MudText>
+            <MudText Typo="Typo.body1" Class="mt-2">@Pick("piRadar está bloqueado", "piRadar is locked")</MudText>
+            <MudButton id="unlock-button" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="UnlockAsync">
+                @Pick("Desbloquear", "Unlock")
+            </MudButton>
+        </MudStack>
+    </div>
+}
+
+<style>
+    .lock-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--mud-palette-background);
+        color: var(--mud-palette-text-primary);
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+</style>
+
+@code {
+    private bool _busy;
+    private int _autoGeneration = -1;
+    private bool? _bodyLocked;
+
+    protected override void OnInitialized() => AppLock.Changed += OnChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var locked = AppLock.IsLocked;
+        if (_bodyLocked != locked)
+        {
+            _bodyLocked = locked;
+            try
+            {
+                // Clase global: oculta diálogos, menús y avisos de MudBlazor mientras está bloqueada.
+                await JS.InvokeVoidAsync("eval", $"document.body.classList.toggle('app-locked', {(locked ? "true" : "false")})");
+            }
+            catch (JSException)
+            {
+                // Sin JS no hay nada que ocultar.
+            }
+        }
+
+        if (!locked)
+        {
+            return;
+        }
+
+        // Las cubiertas nativas (miniatura de recientes) se quitan cuando esta pantalla ya está dibujada.
+        AppLock.NotifyLockScreenShown();
+
+        // Una vez por vuelta a primer plano: si se cancela, queda la pantalla con el botón.
+        if (AppLock.IsForeground && _autoGeneration != AppLock.ForegroundGeneration)
+        {
+            _autoGeneration = AppLock.ForegroundGeneration;
+            await UnlockAsync();
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task UnlockAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        StateHasChanged();
+        try
+        {
+            await AppLock.UnlockAsync();
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose() => AppLock.Changed -= OnChanged;
+}

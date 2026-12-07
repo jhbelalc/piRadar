@@ -4,6 +4,7 @@
 @inject ILogger<DatabaseGate> Logger
 @inject LanguageState Language
 @inject ISettingsRepository Settings
+@inject AppLockState AppLock
 
 @* Abre la BD antes de mostrar la app; si no se puede, ofrece empezar de cero. *@
 @switch (_state)
@@ -67,7 +68,7 @@
         {
             var status = await action();
             Logger.LogInformation("Estado de la base de datos: {Status}", status);
-            (_state, _message) = status switch
+            var (next, message) = status switch
             {
                 DatabaseStatus.Opened => (GateState.Ready, string.Empty),
                 DatabaseStatus.KeyMissing => (GateState.Failed, Pick(
@@ -87,7 +88,20 @@
                 {
                     await Settings.ApplyInitialCurrencyAsync(RegionCurrency.ForRegion(AppLocale.Region));
                 }
+
+                try
+                {
+                    // Antes de mostrar la app: bloqueada desde el primer cuadro, sin parpadeo de datos.
+                    await AppLock.LoadAsync();
+                }
+                catch (Exception lockEx)
+                {
+                    Logger.LogError("No se pudo leer el bloqueo de la app: {ExceptionType}", lockEx.GetType().FullName);
+                }
             }
+
+            // Ready solo después de todas las cargas: ningún re-render intermedio muestra la app sin bloqueo.
+            (_state, _message) = (next, message);
         }
         catch (Exception ex)
         {

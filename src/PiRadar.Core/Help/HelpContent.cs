@@ -354,6 +354,18 @@ public static class HelpContent
                 T("Para ver todo en una sola moneda necesitas una tasa de cada moneda a tu moneda base, en **Más > Tasas de cambio**.",
                   "To see everything in one currency you need a rate from each currency to your base currency, in **More > Exchange rates**."),
             ]),
+            Article("bloqueo-app", "¿Cómo protejo piRadar con mi huella, rostro o código?", "How do I protect piRadar with my fingerprint, face or passcode?",
+            [
+                T("Ve a **Más > Ajustes** y busca **Bloqueo**.", "Go to **More > Settings** and find **App lock**."),
+                T("Activa **Bloquear piRadar** y confirma con tu huella, rostro o el código del teléfono.",
+                  "Turn on **Lock piRadar** and confirm with your fingerprint, face or phone passcode."),
+                T("Elige cuándo pedirlo de nuevo en **Pedir de nuevo tras**: **Inmediatamente**, **1 minuto** o **5 minutos**.",
+                  "Choose when to ask again in **Ask again after**: **Immediately**, **1 minute** or **5 minutes**."),
+                T("Para quitar la protección, apaga el interruptor y confirma otra vez.",
+                  "To remove the protection, turn the switch off and confirm again."),
+            ],
+            T("Volver de la cámara o de elegir un archivo no lo pide. Si el teléfono no tiene bloqueo de pantalla configurado, la opción no se puede activar.",
+              "Coming back from the camera or from choosing a file does not ask for it. If the phone has no screen lock set up, the option cannot be turned on.")),
             Article("actualizar", "¿Cómo actualizo piRadar?", "How do I update piRadar?",
             [
                 T("Ve a **Más > Acerca de**: ahí ves la versión que tienes.", "Go to **More > About**: it shows the version you have."),

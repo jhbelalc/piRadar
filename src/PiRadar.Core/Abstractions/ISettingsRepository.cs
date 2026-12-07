@@ -48,4 +48,12 @@ public interface ISettingsRepository
 
     /// <summary><c>null</c> vuelve a seguir el idioma del dispositivo.</summary>
     Task SetLanguageAsync(AppLanguage? language);
+
+    /// <summary>Bloqueo de la app: activado (sin fila, no) y tiempo en segundo plano (sin fila o valor raro, 60 s).</summary>
+    Task<(bool Enabled, TimeSpan Timeout)> GetAppLockAsync();
+
+    Task SetAppLockEnabledAsync(bool enabled);
+
+    /// <summary>Un tiempo que no esté entre las opciones válidas lanza <see cref="ArgumentOutOfRangeException"/>.</summary>
+    Task SetAppLockTimeoutAsync(TimeSpan timeout);
 }

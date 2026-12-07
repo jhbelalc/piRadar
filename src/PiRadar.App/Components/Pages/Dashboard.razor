@@ -8,6 +8,9 @@
 @inject TransactionsViewState TransactionsState
 @inject NavigationManager Navigation
 @inject HomeTitleState HomeTitleState
+@using PiRadar.Data
+@inject AppLockState AppLock
+@inject IDeviceAuthenticator DeviceAuth
 
 <PageBar Title="@HomeTitleState.Title" Subtitle="piRadar" />
 
@@ -53,6 +56,16 @@
                                $"Your last backup is from {DateLabels.Short(last.ToLocalTime())}.")
                         : Pick("Aún no has hecho un respaldo de tus datos.", "You have not backed up your data yet."))
                     <MudLink Href="backup" Typo="Typo.body2">@Pick("Hacer respaldo", "Back up now")</MudLink>
+                </MudAlert>
+            }
+
+            @if (_showLockTip)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Icon="@Icons.Material.Rounded.Fingerprint" id="app-lock-tip"
+                          ShowCloseIcon="true" CloseIconClicked="DismissLockTipAsync">
+                    @Pick("Nuevo: protege piRadar con tu huella, rostro o el código del teléfono.",
+                          "New: protect piRadar with your fingerprint, face or phone passcode.")
+                    <MudLink Typo="Typo.body2" id="app-lock-tip-enable" OnClick="EnableLockTipAsync">@Pick("Activar", "Turn on")</MudLink>
                 </MudAlert>
             }
 
@@ -181,6 +194,25 @@
         _recent = await TransactionRepository.QueryAsync(new TransactionFilter { Take = RecentCount });
         _lastBackup = await SettingsRepository.GetLastBackupAtAsync();
         _backupDue = BackupReminder.IsDue(_lastBackup, DateTime.UtcNow);
+
+        // Aviso de una sola vez: solo si el bloqueo está apagado, el teléfono lo permite y no se cerró antes.
+        _showLockTip = !AppLock.Enabled
+            && await SettingsRepository.GetAsync(AppSettingKeys.AppLockTipDismissed) != "1"
+            && await DeviceAuth.GetAvailabilityAsync() == DeviceAuthAvailability.Available;
+    }
+
+    private bool _showLockTip;
+
+    private async Task DismissLockTipAsync()
+    {
+        _showLockTip = false;
+        await SettingsRepository.SetAsync(AppSettingKeys.AppLockTipDismissed, "1");
+    }
+
+    private async Task EnableLockTipAsync()
+    {
+        await DismissLockTipAsync();
+        Navigation.NavigateTo("settings");
     }
 
     /// <summary>"1–26 ago", "1 ago" o, para el mes completo, "mes de agosto" ("Aug 1–26", "Aug 1", "August").</summary>

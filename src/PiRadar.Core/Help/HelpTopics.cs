@@ -12,7 +12,7 @@ public static class HelpTopics
     public static readonly string[] Categories = ["crear-categoria", "archivar"];
     public static readonly string[] PaymentMethods = ["medios-de-pago", "archivar"];
     public static readonly string[] ExchangeRates = ["tasas", "todo-en-moneda-base"];
-    public static readonly string[] Settings = ["idioma-tema", "monedas", "donde-estan-mis-datos"];
+    public static readonly string[] Settings = ["idioma-tema", "monedas", "bloqueo-app", "donde-estan-mis-datos"];
 
     public static IReadOnlyList<string[]> All =>
         [Scan, Transaction, Transactions, Analytics, Backup, Import, Categories, PaymentMethods, ExchangeRates, Settings];

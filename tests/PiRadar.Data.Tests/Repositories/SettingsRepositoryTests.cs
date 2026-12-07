@@ -176,4 +176,32 @@ public class SettingsCurrenciesTests
         Assert.Equal("EUR", await repo.GetAsync(AppSettingKeys.Currencies));
         Assert.Equal([Currency.EUR], await repo.GetCurrenciesInUseAsync());
     }
+
+    [Fact]
+    public async Task AppLock_DefaultsToOffAndOneMinute_ThenRoundTrips()
+    {
+        await using var temp = await TempHost.OpenAsync();
+        var repo = new SettingsRepository(temp.Host);
+
+        Assert.Equal((false, TimeSpan.FromSeconds(60)), await repo.GetAppLockAsync());
+
+        await repo.SetAppLockEnabledAsync(true);
+        await repo.SetAppLockTimeoutAsync(TimeSpan.FromSeconds(300));
+        Assert.Equal((true, TimeSpan.FromSeconds(300)), await repo.GetAppLockAsync());
+
+        await repo.SetAppLockTimeoutAsync(TimeSpan.Zero);
+        await repo.SetAppLockEnabledAsync(false);
+        Assert.Equal((false, TimeSpan.Zero), await repo.GetAppLockAsync());
+    }
+
+    [Fact]
+    public async Task AppLock_InvalidStoredOrRequestedValues_AreHandled()
+    {
+        await using var temp = await TempHost.OpenAsync();
+        var repo = new SettingsRepository(temp.Host);
+
+        await repo.SetAsync(AppSettingKeys.AppLockTimeout, "77");
+        Assert.Equal(TimeSpan.FromSeconds(60), (await repo.GetAppLockAsync()).Timeout);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => repo.SetAppLockTimeoutAsync(TimeSpan.FromSeconds(77)));
+    }
 }

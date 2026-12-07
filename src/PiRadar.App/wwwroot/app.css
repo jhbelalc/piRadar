@@ -319,3 +319,12 @@ h1:focus {
 .currency-toggle {
     flex-wrap: wrap;
 }
+
+/* Bloqueo de la app: con la pantalla de bloqueo puesta, nada que MudBlazor dibuje fuera de la app (diálogos, menús,
+   avisos) debe quedar visible ni ser leído por los lectores de pantalla. LockScreen pone la clase en <body>. */
+body.app-locked .mud-dialog-container,
+body.app-locked .mud-overlay,
+body.app-locked .mud-popover,
+body.app-locked [class*="mud-snackbar"] {
+    visibility: hidden !important;
+}

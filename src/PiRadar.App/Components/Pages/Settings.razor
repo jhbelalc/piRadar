@@ -5,6 +5,9 @@
 @inject ISnackbar Snackbar
 @inject LanguageState Language
 @inject NavigationManager Navigation
+@inject AppLockState AppLock
+@inject IDeviceAuthenticator DeviceAuth
+@implements IDisposable
 
 <PageBar Title="@Pick("Ajustes", "Settings")" BackHref="more" HelpTopics="HelpTopics.Settings" />
 
@@ -25,6 +28,40 @@
                 <MudButton id="home-title-save" Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveHomeTitleAsync"
                            Disabled="(HomeTitle.Normalize(_homeTitle) ?? HomeTitle.Default) == HomeTitleState.Title">@Pick("Guardar", "Save")</MudButton>
             </MudStack>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Elevation="0" Outlined="true">
+            <MudText Typo="Typo.subtitle1">@Pick("Bloqueo", "App lock")</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">
+                @Pick("Pide tu huella, rostro o el código del teléfono para abrir piRadar.",
+                      "Asks for your fingerprint, face or phone passcode to open piRadar.")
+            </MudText>
+            @if (AppLock.UnavailableNotice)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2" id="app-lock-unavailable">
+                    @Pick("El bloqueo está activado, pero este teléfono no tiene código, huella ni rostro configurados, así que piRadar no está protegido.",
+                          "App lock is on, but this phone has no passcode, fingerprint or face set up, so piRadar is not protected.")
+                </MudAlert>
+            }
+            <MudSwitch T="bool" id="app-lock-switch" Value="_lockOn" ValueChanged="SetLockAsync" Color="Color.Primary"
+                       Disabled="_lockBusy || (_availability != DeviceAuthAvailability.Available && !AppLock.Enabled)"
+                       Label="@Pick("Bloquear piRadar", "Lock piRadar")" />
+            @if (_availability != DeviceAuthAvailability.Available && !AppLock.Enabled)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    @Pick("Configura un bloqueo de pantalla (código, huella o rostro) en tu teléfono para usar esta opción.",
+                          "Set up a screen lock (passcode, fingerprint or face) on your phone to use this option.")
+                </MudText>
+            }
+            @if (AppLock.Enabled)
+            {
+                <MudSelect T="int" id="app-lock-timeout" Value="(int)AppLock.Timeout.TotalSeconds" ValueChanged="SetLockTimeoutAsync"
+                           Label="@Pick("Pedir de nuevo tras", "Ask again after")" Variant="Variant.Outlined" Class="mt-3">
+                    <MudSelectItem T="int" Value="0">@Pick("Inmediatamente", "Immediately")</MudSelectItem>
+                    <MudSelectItem T="int" Value="60">@Pick("1 minuto", "1 minute")</MudSelectItem>
+                    <MudSelectItem T="int" Value="300">@Pick("5 minutos", "5 minutes")</MudSelectItem>
+                </MudSelect>
+            }
         </MudPaper>
 
         <MudPaper Class="pa-4" Elevation="0" Outlined="true">
@@ -118,8 +155,55 @@
     protected override async Task OnInitializedAsync()
     {
         _homeTitle = HomeTitleState.Title;
+        AppLock.Changed += OnLockChanged;
+        _lockOn = AppLock.Enabled;
+        _availability = await DeviceAuth.GetAvailabilityAsync();
         await ReloadCurrenciesAsync();
     }
+
+    private bool _lockOn;
+    private bool _lockBusy;
+    private DeviceAuthAvailability _availability;
+
+    private void OnLockChanged() => _ = InvokeAsync(async () =>
+    {
+        // Al volver de segundo plano el teléfono pudo ganar o perder su bloqueo: se consulta de nuevo.
+        try
+        {
+            _availability = await DeviceAuth.GetAvailabilityAsync();
+        }
+        catch
+        {
+            // Se conserva el valor anterior.
+        }
+
+        _lockOn = AppLock.Enabled;
+        StateHasChanged();
+    });
+
+    public void Dispose() => AppLock.Changed -= OnLockChanged;
+
+    private async Task SetLockAsync(bool on)
+    {
+        _lockBusy = true;
+        _lockOn = on;
+        StateHasChanged();
+        try
+        {
+            if (!await AppLock.SetEnabledAsync(on))
+            {
+                Snackbar.Add(Pick("No se pudo confirmar tu identidad.", "Your identity could not be confirmed."), Severity.Warning);
+            }
+        }
+        finally
+        {
+            // El interruptor vuelve a lo que realmente quedó guardado.
+            _lockOn = AppLock.Enabled;
+            _lockBusy = false;
+        }
+    }
+
+    private Task SetLockTimeoutAsync(int seconds) => AppLock.SetTimeoutAsync(TimeSpan.FromSeconds(seconds));
 
     private async Task ReloadCurrenciesAsync()
     {
@@ -168,6 +252,7 @@
     {
         await Language.SetAsync(AppLocale.ParseCode(code));
         // Recarga la interfaz para que todos los textos, fechas y montos salgan en el idioma nuevo.
+        AppLock.SkipLockOnNextLoad();
         Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
     }
 

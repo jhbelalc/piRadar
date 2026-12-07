@@ -5,7 +5,7 @@ using PiRadar.Core.Export;
 namespace PiRadar.App.Services;
 
 /// <summary>Escribe movimientos como CSV en la caché y abre el menú de compartir. Lo usan Movimientos y Respaldo.</summary>
-public sealed class CsvExportService(ICategoryRepository categories, IPaymentMethodRepository paymentMethods)
+public sealed class CsvExportService(ICategoryRepository categories, IPaymentMethodRepository paymentMethods, AppLockState appLock)
 {
     /// <summary>
     /// Exporta <paramref name="transactions"/> (con todas las categorías y medios de pago, archivados incluidos).
@@ -23,6 +23,7 @@ public sealed class CsvExportService(ICategoryRepository categories, IPaymentMet
             TransactionCsvExporter.Write(stream, transactions, allCategories, allMethods);
         });
 
+        using var _ = appLock.KeepUnlocked();
         await Share.Default.RequestAsync(new ShareFileRequest
         {
             Title = AppLocale.Pick("Movimientos de piRadar", "piRadar transactions"),

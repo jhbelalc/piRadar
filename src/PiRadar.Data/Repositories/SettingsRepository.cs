@@ -1,6 +1,7 @@
 using System.Globalization;
 using PiRadar.Core.Abstractions;
 using PiRadar.Core.Domain;
+using PiRadar.Core.Security;
 using PiRadar.Data.Records;
 
 namespace PiRadar.Data.Repositories;
@@ -189,6 +190,22 @@ internal sealed class SettingsRepository(DatabaseHost host) : RepositoryBase(hos
         }
 
         await SetAsync(AppSettingKeys.Language, AppLocale.Code(language.Value));
+    }
+
+    public async Task<(bool Enabled, TimeSpan Timeout)> GetAppLockAsync() =>
+        (AppLockPolicy.ParseEnabled(await GetAsync(AppSettingKeys.AppLock)),
+            AppLockPolicy.ParseTimeout(await GetAsync(AppSettingKeys.AppLockTimeout)));
+
+    public Task SetAppLockEnabledAsync(bool enabled) => SetAsync(AppSettingKeys.AppLock, enabled ? "1" : "0");
+
+    public Task SetAppLockTimeoutAsync(TimeSpan timeout)
+    {
+        if (!AppLockPolicy.TimeoutOptions.Contains(timeout))
+        {
+            throw new ArgumentOutOfRangeException(nameof(timeout));
+        }
+
+        return SetAsync(AppSettingKeys.AppLockTimeout, AppLockPolicy.FormatTimeout(timeout));
     }
 
     /// <summary>Formato ISO 8601 en UTC con que se guarda <see cref="AppSettingKeys.LastBackupAt"/>.</summary>

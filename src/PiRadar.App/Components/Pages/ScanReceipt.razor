@@ -7,6 +7,7 @@
 @inject NavigationManager Navigation
 @inject ISettingsRepository SettingsRepository
 @inject IPdfRenderer PdfRenderer
+@inject AppLockState AppLock
 
 <PageBar Title="@Pick("Escanear recibo", "Scan receipt")" BackHref="transactions/new" HelpTopics="HelpTopics.Scan" />
 
@@ -133,6 +134,7 @@
         FileResult? file;
         try
         {
+            using var _ = AppLock.KeepUnlocked();
             file = await FilePicker.Default.PickAsync(new PickOptions
             {
                 PickerTitle = Pick("Recibo en PDF", "Receipt PDF"),
@@ -344,6 +346,7 @@
         FileResult? file;
         try
         {
+            using var _ = AppLock.KeepUnlocked();
             file = await pick();
         }
         catch (PermissionException)
