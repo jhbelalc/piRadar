@@ -57,6 +57,7 @@ SEE WHERE YOUR MONEY GOES
 
 PRIVATE BY DESIGN
 • The database is encrypted with a key kept in your phone's secure storage.
+• Optional app lock with your face, fingerprint or phone passcode, so no one else can open your finances.
 • The app does not request internet access, so it cannot send your data anywhere.
 • No ads, no sign-up and no tracking.
 

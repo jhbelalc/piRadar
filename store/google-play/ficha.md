@@ -41,6 +41,7 @@ ENTIENDE EN QUÉ SE VA TU DINERO
 
 PRIVADA POR DISEÑO
 • La base de datos está cifrada con una clave que se guarda en el almacén seguro del teléfono.
+• Bloqueo opcional con tu rostro, tu huella o el código del teléfono, para que nadie más abra tus finanzas.
 • La app no pide permiso de Internet: no puede enviar tus datos a ninguna parte.
 • Sin anuncios, sin registro y sin rastreo.
 
