@@ -47,3 +47,13 @@ cp node_modules/d3-array/dist/d3-array.min.js node_modules/d3-geo/dist/d3-geo.mi
 node -e 'require("fs").writeFileSync("lib/world-50m.js","window.WORLD="+JSON.stringify(require("world-atlas/countries-50m.json"))+";")'
 PROMO=promo-monedas.html node render.js es ~/Desktop/piRadar-1.7-monedas-es.mp4 [--h]
 ```
+
+# Video "Bloqueo" (1.8.1)
+`promo-bloqueo.html` (34 s, 1080×1920; `?lang=en`, `?fmt=h` para 1920×1080). Logo nuevo (un giro en 0,9 s, el punto no se
+mueve y se ilumina al paso de la línea) → en un café alguien presta su celular, la otra persona toca piRadar y la app
+pide identificarse de inmediato (rostro en un teléfono, huella en el otro); no entra y lo devuelve; el dueño sí entra.
+Cierra con Más › Ajustes › Bloqueo. Teléfonos y métodos genéricos, sin marcas. Sin voz ni música; no necesita `lib/`.
+
+```sh
+PROMO=promo-bloqueo.html node render.js es ~/Desktop/piRadar-1.8.1-bloqueo-es.mp4 [--h]
+```

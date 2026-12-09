@@ -1,0 +1,412 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Video "piRadar 1.8.1: bloqueo". Logo con el radar (un giro en 0,9 s, el punto no se mueve) → en un café alguien presta su
+     celular, la otra persona toca piRadar y la app pide identificarse (rostro o huella según el teléfono); no entra, lo
+     devuelve, y el dueño sí entra. Cierra con Ajustes > Bloqueo. 1080×1920 (?fmt=h → 1920×1080), ?lang=en. Sin red ni lib/. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#FFE3C2;font-family:-apple-system,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;color:#1d2327}
+html.h,html.h body{width:1920px;height:1080px}
+.abs{position:absolute}
+#stage{position:relative;width:100%;height:100%;overflow:hidden}
+#world,#rings{position:absolute;left:0;top:0}
+#teal{inset:0;background:radial-gradient(circle at 50% 58%,#00A08C 0%,#00695C 45%,#003D35 100%)}
+#dim{inset:0;background:#0b1416}
+/* captions */
+#cap{left:40px;right:40px;top:120px;text-align:center;z-index:50}
+#cap>div{display:inline-block;background:rgba(255,255,255,.96);border-radius:44px;padding:24px 42px;font-weight:800;font-size:72px;line-height:1.12;letter-spacing:-1.4px;color:#12302c;box-shadow:0 14px 40px rgba(0,0,0,.2)}
+#cap em,#cap .hl{white-space:nowrap}
+#cap em{font-style:normal;color:#00796B}
+#cap .hl{background:linear-gradient(180deg,transparent 58%,#FFCA28 58%);padding:0 6px}
+/* speech bubbles */
+.say{position:absolute;background:#fff;border-radius:44px;padding:24px 36px;font-size:50px;font-weight:750;line-height:1.12;box-shadow:0 14px 34px rgba(60,30,0,.25);white-space:nowrap;text-align:center}
+.say:after{content:"";position:absolute;bottom:-26px;left:var(--tail);margin-left:-20px;border:20px solid transparent;border-top:30px solid #fff;border-bottom:0}
+/* phones */
+.phone{position:absolute;width:640px;height:1300px;background:#0f1314;border-radius:90px;padding:22px;box-shadow:0 40px 90px rgba(0,20,20,.5)}
+.phone.b{border-radius:54px;background:#2a3036;padding:18px 22px}
+.screen{position:relative;width:596px;height:1256px;background:#F6F7F8;border-radius:68px;overflow:hidden}
+.b .screen{border-radius:36px;height:1264px}
+.notch{position:absolute;left:213px;top:18px;width:170px;height:46px;background:#0f1314;border-radius:30px;z-index:20}
+.b .notch{left:280px;top:22px;width:36px;height:36px;border-radius:50%}
+.clock{position:absolute;left:54px;top:24px;font-size:26px;font-weight:700;z-index:19}
+.batt{position:absolute;right:50px;top:30px;width:46px;height:22px;border:3px solid currentColor;border-radius:7px;z-index:19}
+.batt:after{content:"";position:absolute;left:2px;top:2px;bottom:2px;width:28px;background:currentColor;border-radius:2px}
+.scr{position:absolute;inset:0;background:#F6F7F8;overflow:hidden}
+.homebg{background:linear-gradient(165deg,#FF9A62 0%,#E85D8A 48%,#6A4BC4 100%);color:#fff}
+.hclock{position:absolute;left:0;right:0;top:120px;text-align:center;font-size:120px;font-weight:300;letter-spacing:-3px}
+.hdate{position:absolute;left:0;right:0;top:262px;text-align:center;font-size:30px;font-weight:600}
+.apps{position:absolute;left:40px;right:40px;top:420px;display:grid;grid-template-columns:repeat(3,1fr);row-gap:44px;text-align:center;font-size:26px;font-weight:600}
+.apps i{display:flex;width:124px;height:124px;margin:0 auto 12px;border-radius:32px;align-items:center;justify-content:center;font-size:62px;font-style:normal;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+/* lock screen (as in LockScreen.razor) */
+.lock{display:flex;flex-direction:column;align-items:center;padding-top:300px}
+.lock svg.lg{width:240px;height:240px;border-radius:55px}
+.lock .n{font-size:62px;font-weight:500;margin-top:26px}
+.lock .v{font-size:27px;color:#6b7573;margin-top:4px}
+.lock .m{font-size:32px;margin-top:34px}
+.lock .u{margin-top:26px;background:#00695C;color:#fff;font-size:29px;font-weight:700;letter-spacing:1px;padding:20px 40px;border-radius:22px;text-transform:uppercase;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+/* system prompts (generic) */
+.face{position:absolute;left:123px;top:572px;width:350px;height:370px;border-radius:56px;background:rgba(30,36,38,.95);color:#fff;text-align:center;z-index:10}
+.face svg{position:absolute;left:85px;top:44px;width:180px;height:180px}
+.face p{position:absolute;left:10px;right:10px;top:250px;font-size:32px;font-weight:700;line-height:1.15}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:560px;border-radius:48px 48px 0 0;background:#fff;text-align:center;z-index:10;padding-top:44px;box-shadow:0 -10px 50px rgba(0,0,0,.25)}
+.sheet h3{font-size:40px;font-weight:700}
+.sheet p{font-size:30px;color:#5d6866;margin-top:12px}
+.sheet svg{width:230px;height:230px;margin-top:36px}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:9}
+/* app screens */
+.bar{position:absolute;left:0;right:0;top:0;height:176px;background:#00695C;color:#fff;font-size:37px;font-weight:700;padding:100px 34px 0}
+.card{position:absolute;left:28px;right:28px;background:#fff;border:2px solid #e0e4e3;border-radius:26px;padding:24px 28px}
+.lbl{font-size:25px;color:#6b7573}
+.row{display:flex;justify-content:space-between}
+.cat{display:flex;align-items:center;gap:18px;font-size:26px;margin-bottom:24px}
+.cat i{flex:none;width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:28px}
+.cat div.x{flex:1}.cat u{display:block;height:12px;border-radius:6px;background:#e3e6e5;margin-top:8px;text-decoration:none;overflow:hidden}
+.cat u b{display:block;height:100%;border-radius:6px}
+.nav{position:absolute;left:0;right:0;bottom:0;height:140px;background:#fff;border-top:2px solid #e6e9e8;display:flex;justify-content:space-around;padding-top:26px;font-size:21px;color:#6b7573;text-align:center}
+.nav svg{display:block;width:42px;height:42px;margin:0 auto 4px}
+.sw{position:relative;flex:none;width:100px;height:56px;border-radius:28px}
+.sw b{position:absolute;top:6px;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.tap{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,202,40,.55);border:6px solid #FFCA28;box-shadow:0 0 0 4px rgba(0,0,0,.12);z-index:30}
+.tag{position:absolute;display:flex;align-items:center;gap:16px;background:#FFCA28;color:#2b2100;font-size:42px;font-weight:800;padding:12px 32px 12px 20px;border-radius:44px;white-space:nowrap;z-index:40;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+.tag svg{width:56px;height:56px}
+.badge{position:absolute;width:190px;height:190px;margin:-95px 0 0 -95px;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:41;box-shadow:0 16px 44px rgba(0,0,0,.4);border:10px solid #fff}
+.badge svg{width:104px;height:104px}
+#ways{display:flex;justify-content:center;gap:20px;z-index:45}
+#ways .tag{position:static;font-size:36px;padding:10px 26px 10px 16px}
+#ways .tag svg{width:48px;height:48px}
+/* intro and end */
+#intro,#end{inset:0;background:radial-gradient(circle at 50% 42%,#00A08C 0%,#00695C 48%,#003D35 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:60}
+#intro .logo,#end .logo{box-shadow:0 0 110px rgba(255,202,40,.35),0 30px 70px rgba(0,0,0,.45)}
+#intro .logo{width:440px;height:440px;border-radius:100px}
+.name{font-size:150px;font-weight:800;letter-spacing:-4px;margin-top:34px;line-height:1.1}
+.ver{margin-top:16px;background:#FFCA28;color:#2b2100;font-weight:800;font-size:48px;padding:12px 40px;border-radius:44px}
+#end .logo{width:330px;height:330px;border-radius:75px}
+#end .tagl{font-size:76px;font-weight:800;line-height:1.12;margin:70px 80px 0;letter-spacing:-1.5px}
+#end .tagl b{color:#FFCA28}
+#end .sub{font-size:42px;opacity:.92;margin:34px 100px 0;line-height:1.3}
+#end .store{margin-top:76px;border:3px solid rgba(255,255,255,.85);border-radius:60px;padding:24px 52px;font-size:42px;font-weight:700}
+#end .dev{position:absolute;left:0;right:0;bottom:90px;font-size:32px;opacity:.85}
+/* landscape */
+.h #cap{top:44px}
+.h #cap>div{font-size:62px;padding:18px 40px}
+.h #cap.side{left:90px;right:auto;width:900px;top:0;height:1080px;display:flex;align-items:center;justify-content:center}
+.h #cap.side>div{font-size:70px;padding:32px 40px}
+.h .say{font-size:42px;padding:18px 32px;border-radius:38px}
+.h #intro .logo{width:380px;height:380px;border-radius:86px}
+.h .name{font-size:124px;margin-top:22px}
+.h .ver{font-size:42px;margin-top:10px}
+.h #end .logo{width:230px;height:230px;border-radius:52px}
+.h #end .name{font-size:104px;margin-top:14px}
+.h #end .ver{font-size:36px}
+.h #end .tagl{font-size:66px;margin-top:34px}
+.h #end .sub{font-size:36px;margin-top:16px}
+.h #end .store{font-size:36px;margin-top:36px;padding:18px 46px}
+.h #end .dev{bottom:36px;font-size:27px}
+</style></head>
+<body><div id="stage">
+  <svg id="world"></svg>
+  <div id="s1" class="say"></div><div id="s2" class="say"></div><div id="s3" class="say"></div><div id="s4" class="say"></div>
+  <div id="dim" class="abs"></div>
+  <div id="teal" class="abs"><svg id="rings"></svg></div>
+  <div id="B" class="phone b"></div>
+  <div id="A" class="phone"></div>
+  <div id="tagA" class="tag"></div><div id="tagB" class="tag"></div>
+  <div id="bdA" class="badge" style="background:#C62828"></div><div id="bdB" class="badge" style="background:#C62828"></div>
+  <div id="ways" class="abs"></div>
+  <div id="cap" class="abs"></div>
+  <div id="intro" class="abs"><svg class="logo" id="ilogo" viewBox="0 0 456 456"></svg><div class="name" id="iname">piRadar</div><div class="ver" id="iver"></div></div>
+  <div id="end" class="abs"><svg class="logo" id="elogo" viewBox="0 0 456 456"></svg><div class="name">piRadar</div><div class="ver" id="ever"></div>
+    <div class="tagl" id="etag"></div><div class="sub" id="esub"></div><div class="store" id="estore"></div><div class="dev">Belvicto · belvicto.com</div></div>
+</div>
+<script>
+const Q = new URLSearchParams(location.search), EN = Q.get('lang') === 'en', H = Q.get('fmt') === 'h';
+const P = (es, en) => EN ? en : es, $ = id => document.getElementById(id);
+if (H) document.documentElement.classList.add('h');
+const W = H ? 1920 : 1080, HH = H ? 1080 : 1920, VERSION = '1.8.1', BUILD = 33;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k, lin = x => x;
+const easeOut = x => 1 - Math.pow(1 - x, 3), easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = x => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
+const seg = (t, a, b, f = easeOut) => f(clamp((t - a) / (b - a)));
+const win = (t, a, b, f = .2) => seg(t, a, a + f, lin) * (1 - seg(t, b - f, b, lin));
+const show = (el, o, tr) => { el.style.opacity = o; el.style.visibility = o > .001 ? 'visible' : 'hidden'; if (tr !== undefined) el.style.transform = tr; };
+const pop = (el, t, a, b = 1e9) => { const k = seg(t, a, a + .4, back); show(el, clamp(k * 2) * (1 - seg(t, b - .2, b, lin)), `scale(${.6 + .4 * k})`); };
+
+// ---------------- radar logo: same drawing and blip timing as RadarLogo.razor ----------------
+const TURN = .9;   // seconds per turn
+function logoSVG(p) {
+  return `<defs><linearGradient id="${p}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00796B"/><stop offset="1" stop-color="#004D40"/></linearGradient>
+<linearGradient id="${p}sw" x1="228" y1="228" x2="300" y2="110" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFCA28" stop-opacity=".05"/><stop offset="1" stop-color="#FFCA28" stop-opacity=".55"/></linearGradient></defs>
+<rect width="456" height="456" fill="url(#${p}bg)"/><g transform="translate(228 228) scale(.8) translate(-228 -228)">
+<circle cx="228" cy="228" r="140" fill="none" stroke="#fff" stroke-width="12"/><circle cx="228" cy="228" r="93" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="9"/><circle cx="228" cy="228" r="46" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="7"/>
+<g id="${p}sweep"><path d="M228 228 L228 88 A140 140 0 0 1 349.24 158 Z" fill="url(#${p}sw)"/><line x1="228" y1="228" x2="349.24" y2="158" stroke="#fff" stroke-width="10" stroke-linecap="round"/></g>
+<g id="${p}blip"><circle cx="288" cy="142" r="30" fill="#FFCA28" fill-opacity=".3"/><circle cx="288" cy="142" r="17" fill="#FFCA28"/></g><circle cx="228" cy="228" r="12" fill="#fff"/></g>`;
+}
+// turn = number of turns (fraction). The blip never moves: it lights up at 93 % of the turn, when the line is over it.
+function setLogo(p, turn) {
+  const f = ((turn % 1) + 1) % 1, K = [[0, .8, 1.08], [.5, .4, 1], [.92, .4, 1], [.93, 1, 1.22], [1, .8, 1.08]];
+  let i = 0; while (i < 3 && f >= K[i + 1][0]) i++;
+  const k = (f - K[i][0]) / (K[i + 1][0] - K[i][0]), o = lerp(K[i][1], K[i + 1][1], k), s = lerp(K[i][2], K[i + 1][2], k);
+  $(p + 'sweep').setAttribute('transform', `rotate(${f * 360} 228 228)`);
+  $(p + 'blip').setAttribute('opacity', o); $(p + 'blip').setAttribute('transform', `translate(288 142) scale(${s}) translate(-288 -142)`);
+}
+
+// ---------------- icons (own drawings) ----------------
+const I = {
+  face: c => `<svg viewBox="0 0 100 100" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"><path d="M50 10 C74 10 82 28 80 50 C78 74 64 90 50 90 C36 90 22 74 20 50 C18 28 26 10 50 10 Z"/><path d="M38 44 v5 M62 44 v5 M39 67 Q50 76 61 67"/></svg>`,
+  finger: c => `<svg viewBox="0 0 100 100" fill="none" stroke="${c}" stroke-width="5.5" stroke-linecap="round"><path d="M28 21 Q50 6 72 21"/><path d="M17 45 Q22 24 50 22 Q80 24 83 52 V62"/><path d="M19 60 Q21 72 18 78"/><path d="M33 86 Q37 68 34 54 Q34 37 50 37 Q67 37 68 54 Q69 70 66 82"/><path d="M50 53 Q52 74 47 92"/></svg>`,
+  code: c => `<svg viewBox="0 0 100 100" fill="${c}">${[25, 50, 75].map(y => [25, 50, 75].map(x => `<circle cx="${x}" cy="${y}" r="8"/>`).join('')).join('')}</svg>`,
+  lock: `<svg viewBox="0 0 100 100"><path d="M30 46 V32 a20 20 0 0 1 40 0 V46" fill="none" stroke="#fff" stroke-width="10"/><rect x="18" y="44" width="64" height="48" rx="10" fill="#fff"/><circle cx="50" cy="64" r="7" fill="#C62828"/><rect x="47" y="64" width="6" height="16" rx="3" fill="#C62828"/></svg>`,
+};
+
+// ---------------- café (background, two people) ----------------
+const S = H ? .93 : 1.08, DX = 500, OX = W / 2 - 600 * S, OY = H ? 1080 - 800 * S : 1760 - 780 * S, FLOOR = H ? 760 : 1330, TBL = H ? 985 : 1740;
+const lamp = (x, y) => `<circle cx="${x}" cy="${y + 40}" r="190" fill="url(#glow)"/><line x1="${x}" y1="0" x2="${x}" y2="${y - 50}" stroke="#6D4C41" stroke-width="5"/><path d="M${x - 76} ${y + 10} Q${x} ${y - 96} ${x + 76} ${y + 10} Z" fill="#FFB300"/>`;
+const board = (x, y) => `<g transform="translate(${x} ${y})"><rect width="330" height="420" rx="18" fill="#6D4C41"/><rect x="18" y="18" width="294" height="384" rx="10" fill="#2E4A3F"/><text x="165" y="92" text-anchor="middle" font-size="50" font-weight="800" fill="#fff">${P('CAFÉ', 'COFFEE')}</text>
+  <g fill="#fff" opacity=".55">${[150, 210, 270, 330].map((v, i) => `<rect x="50" y="${v}" width="${[170, 140, 190, 120][i]}" height="12" rx="6"/><rect x="248" y="${v}" width="40" height="12" rx="6"/>`).join('')}</g></g>`;
+const windowSvg = (x, y) => `<g transform="translate(${x} ${y})"><rect width="340" height="440" rx="20" fill="#fff"/><rect x="20" y="20" width="300" height="400" rx="10" fill="#B3E5FC"/><g fill="#fff"><ellipse cx="100" cy="120" rx="60" ry="26"/><ellipse cx="150" cy="106" rx="44" ry="30"/><ellipse cx="240" cy="260" rx="50" ry="20"/></g><rect x="166" y="20" width="8" height="400" fill="#fff"/><rect x="20" y="216" width="300" height="8" fill="#fff"/><rect x="-30" y="430" width="400" height="22" rx="8" fill="#fff"/></g>`;
+const plant = (x, y) => `<g transform="translate(${x} ${y})"><g fill="#4CAF50"><ellipse cx="-50" cy="-150" rx="34" ry="90" transform="rotate(-28 -50 -150)"/><ellipse cx="0" cy="-180" rx="34" ry="104"/><ellipse cx="50" cy="-150" rx="34" ry="90" transform="rotate(28 50 -150)"/></g><path d="M-60 -80 H60 L44 60 H-44 Z" fill="#E07A5F"/></g>`;
+const cup = (x, y) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="34" rx="78" ry="16" fill="#fff"/><path d="M-48 -40 H48 Q46 30 0 30 Q-46 30 -48 -40 Z" fill="#fff" stroke="#e8dccf" stroke-width="3"/><path d="M46 -26 q34 2 22 28 q-8 14 -32 12" fill="none" stroke="#fff" stroke-width="10"/><ellipse cx="0" cy="-40" rx="48" ry="11" fill="#6D4C41"/></g>`;
+const PEOPLE = {
+  o: { x: 0, skin: '#C68642', neck: '#B9774A', hair: '#2b1d14', top: '#EC407A' },
+  f: { x: DX, skin: '#F1C7A0', neck: '#E2B48A', hair: '#8A4A1C', top: '#3F6FE0' },
+};
+function person(k) {
+  const c = PEOPLE[k], curly = k === 'o';
+  return `<g transform="translate(${c.x} 0)"><g id="${k}body">
+    ${curly ? `<circle cx="350" cy="300" r="152" fill="${c.hair}"/><g fill="${c.hair}"><circle cx="240" cy="215" r="62"/><circle cx="300" cy="172" r="64"/><circle cx="380" cy="168" r="64"/><circle cx="450" cy="210" r="62"/><circle cx="212" cy="300" r="52"/><circle cx="488" cy="300" r="52"/></g>` : ''}
+    <path d="M120 900 Q120 600 350 575 Q580 600 580 900 Z" fill="${c.top}"/>
+    <rect x="315" y="430" width="70" height="170" rx="30" fill="${c.neck}"/>
+    ${curly ? '<path d="M300 585 L350 650 L400 585" fill="none" stroke="#fff" stroke-width="16" stroke-linejoin="round"/>' : '<path d="M296 584 Q350 640 404 584" fill="none" stroke="#FFCA28" stroke-width="18" stroke-linecap="round"/>'}
+    <g id="${k}head">
+      <circle cx="232" cy="345" r="24" fill="${c.skin}"/><circle cx="468" cy="345" r="24" fill="${c.skin}"/><circle cx="350" cy="335" r="120" fill="${c.skin}"/>
+      ${curly ? `<path d="M232 318 Q236 205 350 200 Q464 205 468 318 Q445 250 350 246 Q255 250 232 318 Z" fill="${c.hair}"/>`
+        : `<path d="M224 330 Q206 196 318 182 Q400 150 462 212 Q494 250 476 330 Q462 268 418 256 Q340 262 292 244 Q240 270 224 330 Z" fill="${c.hair}"/>`}
+      <g id="${k}eo"><g id="${k}pup"><circle cx="305" cy="330" r="13" fill="#2a1d15"/><circle cx="395" cy="330" r="13" fill="#2a1d15"/><circle cx="309" cy="325" r="4" fill="#fff"/><circle cx="399" cy="325" r="4" fill="#fff"/></g></g>
+      <path id="${k}eh" d="M288 334 Q305 314 322 334 M378 334 Q395 314 412 334" stroke="#2a1d15" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path id="${k}brow" d="M285 294 Q305 282 325 290 M375 290 Q395 282 415 294" stroke="${c.hair}" stroke-width="9" fill="none" stroke-linecap="round"/>
+      ${curly ? '' : '<g fill="none" stroke="#37474F" stroke-width="6"><circle cx="305" cy="332" r="36"/><circle cx="395" cy="332" r="36"/><path d="M341 328 Q350 322 359 328"/></g>'}
+      <ellipse cx="274" cy="382" rx="22" ry="13" fill="#FF8A80" opacity=".5"/><ellipse cx="426" cy="382" rx="22" ry="13" fill="#FF8A80" opacity=".5"/>
+      <g id="${k}smile"><path d="M302 390 Q350 456 398 390 Q350 404 302 390 Z" fill="#5a1a14"/><path d="M309 393 Q350 404 391 393 L388 401 Q350 412 312 401 Z" fill="#fff"/></g>
+      <ellipse id="${k}ooh" cx="350" cy="408" rx="15" ry="20" fill="#5a1a14"/>
+    </g></g></g>`;
+}
+const armEls = k => `<path id="${k}a0" fill="none" stroke="${PEOPLE[k].top}" stroke-width="58" stroke-linecap="round"/><path id="${k}a1" fill="none" stroke="${PEOPLE[k].top}" stroke-width="58" stroke-linecap="round"/>`;
+const handEls = k => `<circle id="${k}h0" r="31" fill="${PEOPLE[k].skin}"/><circle id="${k}h1" r="31" fill="${PEOPLE[k].skin}"/>`;
+const world = $('world'); world.setAttribute('width', W); world.setAttribute('height', HH); world.setAttribute('viewBox', `0 0 ${W} ${HH}`);
+world.innerHTML = `<defs><linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1E0"/><stop offset="1" stop-color="#FFCF9E"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#FFE082" stop-opacity=".75"/><stop offset="1" stop-color="#FFE082" stop-opacity="0"/></radialGradient></defs>
+  <rect width="${W}" height="${HH}" fill="url(#wall)"/><rect y="${FLOOR}" width="${W}" height="${HH}" fill="#E3AC7B"/><rect y="${FLOOR - 10}" width="${W}" height="16" fill="#CF9463"/>
+  ${H ? board(90, 250) + windowSvg(1490, 230) + plant(1640, 900) + plant(250, 930) + lamp(250, 130) + lamp(1660, 120)
+      : board(80, 560) + windowSvg(660, 540) + lamp(245, 420) + lamp(830, 400)}
+  <g transform="translate(${OX} ${OY}) scale(${S})">${person('o')}${person('f')}${armEls('o')}${armEls('f')}
+    <g id="sph"><rect x="-54" y="-104" width="108" height="208" rx="20" fill="#1b2327"/><rect x="-45" y="-95" width="90" height="190" rx="13" fill="url(#sphg)"/><g id="sphl"><rect x="-45" y="-95" width="90" height="190" rx="13" fill="#F6F7F8"/><rect x="-22" y="-50" width="44" height="44" rx="10" fill="#00695C"/><circle cy="-28" r="13" fill="none" stroke="#fff" stroke-width="3"/><circle cx="5" cy="-34" r="3" fill="#FFCA28"/><rect x="-24" y="6" width="48" height="6" rx="3" fill="#9aa5a3"/><rect x="-22" y="24" width="44" height="16" rx="5" fill="#00695C"/></g></g>${handEls('o')}${handEls('f')}</g>
+  <linearGradient id="sphg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A62"/><stop offset="1" stop-color="#6A4BC4"/></linearGradient>
+  <rect x="-20" y="${TBL}" width="${W + 40}" height="300" fill="#8D6E63"/><rect x="-20" y="${TBL}" width="${W + 40}" height="24" fill="#B79A8E"/>
+  ${H ? cup(700, TBL + 16) + cup(1330, TBL + 16) : cup(150, TBL + 30) + cup(930, TBL + 30)}`;
+// poses in "duo" coordinates: [owner left, owner right, friend left, friend right, phone, phone rotation]
+const POSE = {
+  own:   [[300, 730], [410, 740], [745, 760], [960, 760], [370, 660], -5],
+  ask:   [[300, 730], [410, 740], [690, 560], [960, 760], [370, 660], -5],
+  give:  [[240, 760], [545, 680], [655, 690], [960, 760], [600, 620], 4],
+  have:  [[240, 780], [430, 790], [800, 720], [905, 730], [850, 640], 4],
+  shrug: [[240, 780], [430, 790], [690, 560], [1035, 560], [690, 480], -14],
+  mine:  [[300, 730], [410, 740], [745, 780], [960, 780], [370, 640], -5],
+};
+const KEYS = [[0, 'own'], [2.1, 'own'], [2.5, 'ask'], [3.9, 'ask'], [4.4, 'give'], [4.8, 'give'], [5.4, 'have'], [17.2, 'have'], [17.6, 'shrug'], [19.0, 'shrug'], [19.5, 'give'], [19.9, 'give'], [20.5, 'mine'], [99, 'mine']];
+function poseAt(t) {
+  let i = 0; while (i < KEYS.length - 2 && t >= KEYS[i + 1][0]) i++;
+  const k = easeIO(clamp((t - KEYS[i][0]) / (KEYS[i + 1][0] - KEYS[i][0]))), A = POSE[KEYS[i][1]], B = POSE[KEYS[i + 1][1]];
+  return A.map((v, j) => Array.isArray(v) ? [lerp(v[0], B[j][0], k), lerp(v[1], B[j][1], k)] : lerp(v, B[j], k));
+}
+function arm(s, e, side) {
+  const dx = e[0] - s[0], dy = e[1] - s[1], L = Math.hypot(dx, dy) || 1, k = Math.max(0, 260 - L) * .5 + 18;
+  return `M${s[0]} ${s[1]} Q${(s[0] + e[0]) / 2 - dy / L * k * side} ${(s[1] + e[1]) / 2 + dx / L * k * side} ${e[0]} ${e[1]}`;
+}
+// bubbles: [text, whose head, start, end]
+const SAY = [[P('¿Me prestas<br>tu celular?', 'Can I borrow<br>your phone?'), 'f', 2.3, 4.3], [P('¡Claro!', 'Sure!'), 'o', 3.5, 5.5],
+  [P('¡No me<br>deja entrar!', 'It won’t<br>let me in!'), 'f', 17.5, 19.5], [P('Son mis<br>cuentas 😉', 'That’s<br>private 😉'), 'o', 18.5, 20.5]];
+SAY.forEach(([txt, who], i) => {
+  const el = $('s' + (i + 1)); el.innerHTML = txt;
+  const hx = OX + S * (350 + (who === 'f' ? DX : 0)), top = OY + S * (who === 'f' ? 160 : 96);
+  const w = el.offsetWidth, x = clamp(hx - w / 2, 24, W - 24 - w);
+  el.style.left = x + 'px'; el.style.top = (top - el.offsetHeight - 34) + 'px'; el.style.setProperty('--tail', (hx - x) + 'px'); el.style.transformOrigin = (hx - x) + 'px 110%';
+});
+
+// ---------------- rings behind the phones ----------------
+const RC = [W / 2, H ? 600 : 1130];
+$('rings').setAttribute('width', W); $('rings').setAttribute('height', HH);
+$('rings').innerHTML = [0, 1, 2, 3, 4].map(i => `<circle id="rg${i}" cx="${RC[0]}" cy="${RC[1]}" fill="none" stroke="#fff" stroke-width="5"/>`).join('');
+
+// ---------------- phones ----------------
+const money = n => EN ? '$' + (n / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '$ ' + String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+const EXP = [[P('Vivienda', 'Housing'), '🏠', '#6D4C41', P(1450000, 145000)], [P('Mercado', 'Groceries'), '🛒', '#43A047', P(620000, 48000)], [P('Restaurantes', 'Restaurants'), '🍽️', '#FB8C00', P(310000, 21000)], [P('Transporte', 'Transport'), '🚌', '#1E88E5', P(120000, 16000)]];
+const TOT = EXP.reduce((s, e) => s + e[3], 0), INC = P(4200000, 420000);
+const shell = `<div class="notch"></div><div class="clock">10:24</div><div class="batt"></div>`;
+const lockScr = p => `<div class="scr lock" id="${p}lock"><svg class="lg" viewBox="0 0 456 456">${logoSVG(p + 'L')}</svg><div class="n">piRadar</div><div class="v">${P('Versión', 'Version')} ${VERSION} (${BUILD})</div><div class="m">${P('piRadar está bloqueado', 'piRadar is locked')}</div><div class="u">${P('Desbloquear', 'Unlock')}</div></div>`;
+const facePrompt = `<div class="face" id="face"><div id="faceic"></div><p id="facetx"></p></div>`;
+const navIc = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const nav = on => `<div class="nav">${[[P('Inicio', 'Home'), 'M4 11 L12 4 L20 11 V20 H4 Z'], [P('Movimientos', 'Transactions'), 'M6 3 H18 V21 H6 Z M9 8 H15 M9 12 H15'], [P('Nuevo', 'New'), 'M12 5 V19 M5 12 H19'], [P('Análisis', 'Analytics'), 'M4 18 L9 11 L13 14 L20 6'], [P('Más', 'More'), 'M4 7 H20 M4 12 H20 M4 17 H20']].map(([n, d], i) => `<div style="${i === on ? 'color:#00695C;font-weight:700' : ''}">${navIc(d)}${n}</div>`).join('')}</div>`;
+$('A').innerHTML = `<div class="screen" id="Ascreen">${shell}
+  <div class="scr homebg" id="home"><div class="hclock">10:24</div><div class="hdate">${P('miércoles, 9 de diciembre', 'Wednesday, December 9')}</div><div class="apps">${
+    [['📷', P('Cámara', 'Camera'), '#ECEFF1'], ['🖼️', P('Fotos', 'Photos'), '#FFF8E1'], ['🎵', P('Música', 'Music'), '#FCE4EC'], ['🗺️', P('Mapas', 'Maps'), '#E8F5E9'], ['', 'piRadar', '#00695C'], ['⛅', P('Clima', 'Weather'), '#B3E5FC'], ['🎮', P('Juegos', 'Games'), '#EDE7F6'], ['📅', P('Agenda', 'Calendar'), '#fff'], ['💬', P('Mensajes', 'Messages'), '#E3F2FD']]
+      .map(([e, n, c]) => `<div ${e ? '' : 'id="icon"'}><i style="background:${c}">${e || `<svg width="124" height="124" viewBox="0 0 456 456">${logoSVG('h')}</svg>`}</i>${n}</div>`).join('')}</div></div>
+  <div class="scr" id="dash"><div class="bar">${P('Tus cuentas protegidas', 'Your money, protected')}</div>
+    <div class="abs" style="left:32px;top:204px;font-size:38px;font-weight:700">${P('Diciembre 2026', 'December 2026')}</div>
+    <div class="card" id="d1" style="top:276px"><div class="lbl">${P('Gastos del mes · COP', 'Expenses this month · USD')}</div><div id="dtot" style="font-size:58px;color:#C62828;font-variant-numeric:tabular-nums;margin:4px 0 18px"></div>
+      <div class="row" style="border-top:2px solid #e6e9e8;padding-top:18px"><div><div class="lbl">${P('Ingresos', 'Income')}</div><div style="font-size:30px;color:#2E7D32">${money(INC)}</div></div><div style="text-align:right"><div class="lbl">Balance</div><div style="font-size:30px;font-weight:700">${money(INC - TOT)}</div></div></div></div>
+    <div class="abs lbl" style="left:36px;top:568px;font-weight:700">${P('En qué gastas', 'Where you spend')}</div>
+    <div class="card" id="d2" style="top:612px;padding-bottom:6px">${EXP.map((e, i) => `<div class="cat"><i style="background:${e[2]}30">${e[1]}</i><div class="x"><div class="row"><span>${e[0]}</span><span>${money(e[3])} <span style="color:#8a9492">· ${Math.round(e[3] / TOT * 100)}${P(' %', '%')}</span></span></div><u><b id="db${i}" style="background:${e[2]}"></b></u></div></div>`).join('')}</div>${nav(0)}</div>
+  <div class="scr" id="sett"><div class="bar">${P('Ajustes', 'Settings')}</div>
+    <div class="card" style="top:212px;height:170px"><div style="font-size:33px;font-weight:600">${P('Idioma', 'Language')}</div><div class="lbl" style="margin-top:18px;font-size:30px;color:#1d2327">${P('Español', 'English')}</div></div>
+    <div class="card" id="lockcard" style="top:410px;height:470px"><div style="font-size:36px;font-weight:700">${P('Bloqueo', 'App lock')}</div><div class="lbl" style="margin-top:10px;line-height:1.35;font-size:27px">${P('Pide tu huella, rostro o el código del teléfono para abrir piRadar.', 'Asks for your fingerprint, face or phone passcode to open piRadar.')}</div>
+      <div style="display:flex;align-items:center;gap:22px;margin-top:34px;font-size:33px;font-weight:600"><div class="sw" id="sw"><b id="swk"></b></div>${P('Bloquear piRadar', 'Lock piRadar')}</div>
+      <div id="tmo" style="position:absolute;left:28px;right:28px;top:332px;height:96px;border:2px solid #b9c3c1;border-radius:14px;font-size:31px;padding:28px 24px"><span class="lbl" style="position:absolute;left:16px;top:-16px;background:#fff;padding:0 8px;font-size:22px">${P('Pedir de nuevo tras', 'Ask again after')}</span>${P('Inmediatamente', 'Immediately')}<span style="position:absolute;right:24px">▾</span></div></div>
+    <div class="card" style="top:908px;height:260px"><div style="font-size:33px;font-weight:600">${P('Monedas que uso', 'Currencies I use')}</div><div class="lbl" style="margin-top:18px;font-size:30px;color:#1d2327">☑ ${P('COP', 'USD')}</div></div>${nav(4)}</div>
+  ${lockScr('A')}<div class="shade" id="ashade" style="background:rgba(0,0,0,.25)"></div>${facePrompt}<div class="tap" id="tap"></div></div>`;
+$('B').innerHTML = `<div class="screen">${shell}${lockScr('B')}<div class="shade" id="bshade"></div><div class="sheet" id="sheet"><h3>${P('Desbloquea piRadar', 'Unlock piRadar')}</h3><p id="shtx"></p><div id="shic"></div></div><div class="tap" id="tapb" style="left:298px;top:1005px"></div></div>`;
+$('tagA').innerHTML = I.face('#2b2100') + P('Con el rostro', 'By face'); $('tagB').innerHTML = I.finger('#2b2100') + P('Con la huella', 'By fingerprint');
+$('bdA').innerHTML = $('bdB').innerHTML = I.lock;
+$('ways').innerHTML = [[I.face, P('Rostro', 'Face')], [I.finger, P('Huella', 'Fingerprint')], [I.code, P('Código', 'Passcode')]].map(([f, n], i) => `<div class="tag" id="wy${i}">${f('#2b2100')}${n}</div>`).join('');
+Object.assign($('ways').style, H ? { left: '90px', width: '900px', top: '800px' } : { left: 0, right: 0, top: '400px' });
+$('ilogo').innerHTML = logoSVG('i'); $('elogo').innerHTML = logoSVG('e');
+$('iver').textContent = $('ever').textContent = P('Versión ', 'Version ') + VERSION;
+$('etag').innerHTML = P('Más <b>privacidad</b><br>para tus cuentas', 'More <b>privacy</b><br>for your money');
+$('esub').textContent = P('Presta tu celular con tranquilidad', 'Lend your phone with peace of mind');
+$('estore').textContent = P('Disponible en tu tienda de apps', 'Available on your app store');
+
+// ---------------- timeline ----------------
+const BV = H ? ' ' : '<br>', BH = H ? '<br>' : ' ';   // line breaks only in portrait / only in landscape
+const CAPS = [   // [start, end, text, beside the phone in landscape]
+  [1.9, 5.9, P('Prestas tu <em>celular</em>…', 'You lend your <em>phone</em>…')],
+  [6.1, 8.9, P(`…¿y si abren${BH}<em>tus cuentas</em>?`, '…what if they open<br><em>your finances</em>?'), 1],
+  [H ? 9.65 : 9.1, 12.7, P(`piRadar pide identificarse${BV}<span class="hl">de inmediato</span>`, `piRadar asks who it is${BV}<span class="hl">right away</span>`)],
+  [12.8, 16.5, P('Si no eres tú, <span class="hl">no entra</span>', 'If it’s not you, <span class="hl">no entry</span>')],
+  [17.0, 20.8, P('Tus cuentas, <span class="hl">solo para ti</span>', `Your money,${BV}<span class="hl">for your eyes only</span>`)],
+  [21.1, 25.6, P(`Tú entras en${BH}<em>un segundo</em>`, `You unlock it${BH}<em>in a second</em>`), 1],
+  [25.8, 29.6, P('Actívalo en<br><em>Más › Ajustes › Bloqueo</em>', 'Turn it on in<br><em>More › Settings › App lock</em>'), 1],
+];
+const LOCK_AT = 8.75, SPLIT = H ? 9.3 : 9.7, JOIN = 16.4, OK_AT = 22.3, SW_AT = 27.0, END_AT = 29.8;
+const ONE = H ? { x: 1430, y: 546, s: .77 } : { x: 540, y: 1200, s: 1 };
+const TWO = H ? [{ x: 690, y: 630, s: .62 }, { x: 1230, y: 630, s: .62 }] : [{ x: 276, y: 1160, s: .78 }, { x: 804, y: 1160, s: .78 }];
+const mix = (a, b, k) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), s: lerp(a.s, b.s, k) });
+const place = (el, p, rot, o) => { el.style.left = p.x - 320 + 'px'; el.style.top = p.y - 650 + 'px'; show(el, o, `scale(${p.s}) rotate(${rot}deg)`); };
+const shake = (t, a) => t > a && t < a + .6 ? Math.sin((t - a) * 42) * 16 * (1 - (t - a) / .6) : 0;
+const once = (el, key, html) => { if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = html; } };
+
+window.DURATION = 34;
+window.seek = function (t) {
+  // intro: exactly one turn in 0.9 s
+  setLogo('i', seg(t, .3, .3 + TURN, lin));
+  $('ilogo').style.transform = `scale(${.75 + .25 * seg(t, 0, .35, back)})`;
+  show($('iname'), seg(t, .15, .5), `translateY(${(1 - seg(t, .15, .5)) * 40}px)`); pop($('iver'), t, .45);
+  const io = seg(t, 1.65, 2.1, easeIO); show($('intro'), io < 1 ? 1 : 0); $('intro').style.clipPath = `circle(${(1 - io) * 1320}px at 50% 45%)`;
+
+  // captions
+  const ci = CAPS.findIndex(c => t >= c[0] && t < c[1]), cap = $('cap');
+  if (ci >= 0) { const [a, b, txt, side] = CAPS[ci]; once(cap, 'c' + ci, '<div>' + txt + '</div>'); cap.classList.toggle('side', !!side);
+    show(cap, Math.min(seg(t, a, a + .3), 1 - seg(t, b - .2, b, lin)), `translateY(${(1 - seg(t, a, a + .45, back)) * 50}px)`);
+  } else show(cap, 0);
+
+  // people
+  const p = poseAt(t), bo = Math.sin(t * 2.6) * 5, bf = Math.sin(t * 2.6 + 1.6) * 5;
+  const shrug = win(t, 17.4, 19.2, .35), wag = Math.sin(t * 7) * 6 * shrug;
+  const hands = [p[0], p[1], p[2], p[3]].map((h, i) => [h[0], h[1] + (i < 2 ? bo : bf)]);
+  const SH = [[215, 640, 1], [485, 640, -1], [DX + 215, 640, 1], [DX + 485, 640, -1]];
+  ['o', 'f'].forEach((k, n) => {
+    const b = n ? bf - 14 * shrug : bo;
+    $(k + 'body').setAttribute('transform', `translate(0 ${b})`);
+    for (const j of [0, 1]) { const h = hands[n * 2 + j], s = SH[n * 2 + j]; $(k + 'a' + j).setAttribute('d', arm([s[0], s[1] + b], h, s[2])); $(k + 'h' + j).setAttribute('cx', h[0]); $(k + 'h' + j).setAttribute('cy', h[1]); }
+    // look at each other while talking, at the phone while holding it
+    const has = n ? win(t, 5.2, 17.3, .3) : seg(t, 20.5, 20.8) + (1 - seg(t, 2.2, 2.5));
+    $(k + 'pup').setAttribute('transform', `translate(${lerp(n ? -9 : 9, 0, clamp(has))} ${8 * clamp(has)})`);
+    $(k + 'head').setAttribute('transform', `rotate(${Math.sin(t * 1.9 + n) * 3 + (n ? -4 : 4) * (1 - clamp(has)) + (n ? wag : 0)} 350 450)`);
+    const blink = ((t + n * 1.3) % 3.1) < .13, happy = blink || (n ? win(t, 4.5, 5.2, .01) > .5 : win(t, 3.5, 4.4, .01) > .5 || t > 18.4 && t < 20.4);
+    $(k + 'eo').style.display = happy ? 'none' : ''; $(k + 'eh').style.display = happy ? '' : 'none';
+    const ooh = n && t > 16.5 && t < 19.2; $(k + 'ooh').style.display = ooh ? '' : 'none'; $(k + 'smile').style.display = ooh ? 'none' : '';
+    $(k + 'brow').setAttribute('transform', `translate(0 ${ooh ? -14 : 0})`);
+  });
+  const holder = p[4][0] > 600 ? bf : bo;
+  $('sph').setAttribute('transform', `translate(${p[4][0]} ${p[4][1] + holder}) rotate(${p[5]})`);
+  SAY.forEach(([, , a, b], i) => pop($('s' + (i + 1)), t, a, b));
+
+  // phone A: grows out of the hand, splits in two, goes back
+  const z1 = seg(t, 5.9, 6.6, easeIO) * (1 - seg(t, JOIN, JOIN + .7, easeIO)), z2 = seg(t, 20.7, 21.4, easeIO), z = Math.max(z1, z2);
+  const hand = { x: OX + S * p[4][0], y: OY + S * (p[4][1] + holder), s: .165 * S };
+  const sp = seg(t, SPLIT, SPLIT + .6, easeIO), both = t < 18 ? sp : 0;
+  const tgtA = mix(ONE, TWO[0], both), zA = mix(hand, tgtA, z), FAIL_A = 11.7, FAIL_B = 12.5;
+  zA.x += shake(t, FAIL_A); zA.x += shake(t, FAIL_A + 2.2);
+  place($('A'), zA, p[5] * (1 - z), z > .005 ? 1 : 0);
+  $('sphl').style.display = t > LOCK_AT ? '' : 'none'; $('sph').style.opacity = z > .02 ? 0 : 1;
+  const zB = mix(mix(ONE, TWO[1], sp), { x: TWO[1].x, y: TWO[1].y + 300, s: .3 }, seg(t, JOIN, JOIN + .5, easeIO)); zB.x += shake(t, FAIL_B);
+  place($('B'), zB, 0, (t > SPLIT ? 1 : 0) * (1 - seg(t, JOIN + .15, JOIN + .45, lin)));
+
+  // teal burst when the lock appears
+  show($('dim'), z * .35);
+  const b1 = t < 18 ? seg(t, LOCK_AT, LOCK_AT + .6, easeOut) : 0, b2 = seg(t, 20.8, 21.5, easeOut), bu = Math.max(b1, b2);
+  const bc = t < 18 ? [lerp(ONE.x, RC[0], sp), RC[1]] : [ONE.x, RC[1]];
+  show($('teal'), bu > 0 ? (t < 18 ? 1 - seg(t, JOIN, JOIN + .5, lin) : 1) : 0); $('teal').style.clipPath = `circle(${bu * 1900}px at ${bc[0]}px ${bc[1]}px)`;
+  for (let i = 0; i < 5; i++) { const f = (t * .28 + i / 5) % 1, r = $('rg' + i); r.setAttribute('cx', bc[0]); r.setAttribute('r', 200 + f * 1100); r.setAttribute('opacity', .3 * (1 - f)); }
+
+  // ---- screen of phone A ----
+  const openK = seg(t, LOCK_AT, LOCK_AT + .28, easeOut), locked1 = t >= LOCK_AT && t < OK_AT + .7;
+  show($('home'), t < LOCK_AT + .4 ? 1 : 0);
+  $('icon').style.transform = `scale(${1 - .14 * win(t, 8.45, 8.75, .1) + .05 * win(t, 7.4, 8.4, .2) * (1 + Math.sin(t * 14))})`;
+  setLogo('h', 0);
+  // the lock screen opens from the icon, at (298, 660)
+  show($('Alock'), locked1 ? clamp(openK * 3) * (1 - seg(t, OK_AT + .35, OK_AT + .6, lin)) : 0, `scale(${lerp(.2, 1, openK)})`);
+  $('Alock').style.transformOrigin = '298px 660px'; $('Alock').style.borderRadius = (1 - openK) * 120 + 'px';
+  setLogo('AL', (t - LOCK_AT) / TURN); setLogo('BL', (t - LOCK_AT) / TURN);
+  // clock and battery: white on the wallpaper and on the green bar, dark on the lock screen
+  const dark = t >= LOCK_AT + .12 && t < OK_AT + .45;
+  document.querySelectorAll('#A .clock,#A .batt').forEach(e => e.style.color = dark ? '#1d2327' : '#fff');
+
+  // face prompt: stranger (fails), owner (ok), confirmation in Settings (ok)
+  const FP = [[10.4, 14.3, FAIL_A, 0], [21.5, OK_AT + .45, OK_AT - .15, 1], [SW_AT + .2, SW_AT + 1.15, SW_AT + .75, 1]], fp = FP.find(f => t >= f[0] && t < f[1]);
+  if (fp) {
+    const [a, b, r, ok] = fp, done = t >= r, c = !done ? '#fff' : ok ? '#4CD98A' : '#FF6B6B', k = seg(t, a, a + .25, back);
+    once($('faceic'), c + ok, done && ok ? `<svg viewBox="0 0 100 100" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="42"/><path d="M30 52 L45 66 L71 37"/></svg>`
+      : I.face(c).replace('</svg>', '<path id="scan" stroke="#FFCA28" stroke-width="5" d="M4 0 H96"/></svg>'));
+    const sc = $('scan'); if (sc) { sc.setAttribute('transform', `translate(0 ${50 + 42 * Math.sin((t - a) * 6)})`); sc.style.opacity = done ? 0 : 1; }
+    $('facetx').textContent = !done ? P('Verificando rostro…', 'Checking face…') : ok ? P('¡Eres tú!', 'It’s you!') : P('Rostro no reconocido', 'Face not recognized');
+    const o = clamp(k * 2) * (1 - seg(t, b - .15, b, lin)); show($('face'), o, `scale(${.8 + .2 * k})`); show($('ashade'), o);
+  } else { show($('face'), 0); show($('ashade'), 0); }
+
+  // ---- screen of phone B: fingerprint sheet ----
+  const sh = seg(t, 10.4, 10.75) * (1 - seg(t, 14.0, 14.3)), bad = t >= FAIL_B;
+  show($('sheet'), sh > 0 ? 1 : 0, `translateY(${(1 - sh) * 600}px)`); show($('bshade'), sh);
+  once($('shic'), 'f' + bad, I.finger(bad ? '#C62828' : '#00695C'));
+  $('shtx').textContent = bad ? P('Huella no reconocida', 'Fingerprint not recognized') : P('Toca el sensor de huella', 'Touch the fingerprint sensor'); $('shtx').style.color = bad ? '#C62828' : '#5d6866'; $('shtx').style.fontWeight = bad ? 700 : 400;
+  show($('tapb'), win(t, 11.7, 12.6, .15), `scale(${1.5 - .3 * seg(t, 11.7, 12)})`);
+
+  // tags over the phones and lock badges
+  [['tagA', 'bdA', zA, 10.2], ['tagB', 'bdB', zB, 10.35]].forEach(([tg, bd, q, a], i) => {
+    const el = $(tg); pop(el, t, a, JOIN); el.style.left = (H ? i ? TWO[1].x + 230 : TWO[0].x - 230 - el.offsetWidth : TWO[i].x - el.offsetWidth / 2) + 'px'; el.style.top = TWO[i].y + (H ? -40 : 560) + 'px';
+    const bb = $(bd); pop(bb, t, 14.45 + i * .2, JOIN); bb.style.left = TWO[i].x + 205 * TWO[i].s + 'px'; bb.style.top = TWO[i].y - 560 * TWO[i].s + 'px';
+  });
+
+  // owner is in
+  const d0 = OK_AT + .4; show($('dash'), t >= d0 - .1 && t < 26.1 ? 1 : 0);
+  $('dtot').textContent = money(Math.round(TOT * seg(t, d0, d0 + .9)));
+  EXP.forEach((e, i) => { $('db' + i).style.width = e[3] / TOT * 100 * seg(t, d0 + .2 + i * .12, d0 + .9 + i * .12) + '%'; });
+  [0, 1, 2].forEach(i => pop($('wy' + i), t, 21.5 + i * .25, 25.6));
+
+  // settings
+  const st = seg(t, 25.7, 26.1, easeIO); show($('sett'), st > 0 ? 1 : 0, `translateX(${(1 - st) * 596}px)`);
+  const on = seg(t, SW_AT + 1.05, SW_AT + 1.3, easeIO);
+  $('sw').style.background = on > .5 ? '#00695C' : '#b4bdbb'; $('swk').style.left = 6 + 44 * on + 'px';
+  $('lockcard').style.boxShadow = `0 0 0 ${8 * seg(t, 26.3, 26.6)}px #FFCA28`;
+  show($('tmo'), seg(t, SW_AT + 1.2, SW_AT + 1.5), `translateY(${(1 - seg(t, SW_AT + 1.2, SW_AT + 1.5)) * 20}px)`);
+
+  // finger: wanders over the icons, then opens piRadar; later the switch
+  const PATH = [[6.7, 470, 1060], [7.2, 126, 850], [7.7, 470, 560], [8.25, 298, 690], [8.6, 298, 690]];
+  if (t >= 6.7 && t < 9) { let i = 0; while (i < PATH.length - 2 && t >= PATH[i + 1][0]) i++; const k = seg(t, PATH[i][0], PATH[i + 1][0], easeIO);
+    $('tap').style.left = lerp(PATH[i][1], PATH[i + 1][1], k) + 'px'; $('tap').style.top = lerp(PATH[i][2], PATH[i + 1][2], k) + 'px';
+    show($('tap'), seg(t, 6.7, 6.9) * (1 - seg(t, 8.65, 8.95, lin)), `scale(${1 - .25 * win(t, 8.4, 8.65, .1) + seg(t, 8.65, 8.95) * .7})`);
+  } else { $('tap').style.left = '108px'; $('tap').style.top = '630px'; show($('tap'), win(t, SW_AT - .5, SW_AT + .3, .2), `scale(${1.2 - .3 * seg(t, SW_AT - .3, SW_AT) + .6 * seg(t, SW_AT + .05, SW_AT + .3)})`); }
+
+  // end card
+  const e = seg(t, END_AT, END_AT + .5, easeIO); show($('end'), e > 0 ? 1 : 0); $('end').style.clipPath = `circle(${e * 1200}px at 50% 50%)`;
+  $('elogo').style.transform = `scale(${.7 + .3 * seg(t, END_AT + .1, END_AT + .5, back)})`; setLogo('e', Math.max(0, t - END_AT - .3) / TURN);
+  [['ever', .5], ['etag', .7], ['esub', 1.0], ['estore', 1.3]].forEach(([id, a]) => { const k = seg(t, END_AT + a, END_AT + a + .4); show($(id), k, `translateY(${(1 - k) * 40}px)`); });
+};
+seek(0);
+</script></body></html>
